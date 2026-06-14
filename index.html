@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAIDAN STUDIO — 階段寸法計算</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F3EF;
+    --paper-2:#EAE8E2;
+    --ink:#1C1A17;
+    --graphite:#6B655A;
+    --hair:#C3BBAA;
+    --hair-2:#D7D0C0;
+    --teal:#0E6E8C;
+    --green:#3E7C5A;
+    --amber:#B07A1E;
+    --red:#B23A2E;
+    --ramp:#4E5D8C;
+    --shadow:rgba(28,26,23,.10);
+    --mono:'Noto Sans JP',system-ui,sans-serif;
+    --jp:'Noto Sans JP',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--jp);line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,4vw,46px) clamp(16px,4vw,40px) 80px}
+  .mono{font-family:var(--mono)}
+
+  header.masthead{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:26px;position:relative;padding-left:115px}
+  .mast-fig{position:absolute;left:0;top:50%;margin-top:-58px}
+  .mast-fig svg{height:116px;width:auto;display:block}
+  @media(max-width:760px){header.masthead{padding-left:0}.mast-fig{display:none}}
+  .langtoggle{position:absolute;top:0;right:0;display:flex;border:1px solid var(--hair);background:var(--paper)}
+  .langbtn{font-family:var(--jp);font-size:11px;font-weight:600;padding:4px 11px;background:transparent;border:0;border-right:1px solid var(--hair);cursor:pointer;color:var(--graphite)}
+  .langbtn:last-child{border-right:0}
+  .langbtn[aria-pressed="true"]{background:var(--teal);color:var(--paper)}
+  .more-soon{font-size:11px;font-weight:500;color:var(--graphite)}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--graphite)}
+  h1{font-size:clamp(26px,5vw,42px);line-height:1.08;margin:.2em 0 .12em;font-weight:700;letter-spacing:.01em}
+  h1 .small{font-size:.5em;font-weight:500;color:var(--graphite);display:block;margin-top:.35em;line-height:1.4}
+  .sub{font-size:13.5px;color:var(--graphite);max-width:58ch}
+  .sub b{color:var(--ink);font-weight:500}
+
+  .panel{background:rgba(255,253,247,.72);border:1px solid var(--hair);box-shadow:3px 3px 0 var(--shadow)}
+  .inputs{padding:18px clamp(14px,2.4vw,24px);margin-bottom:22px}
+  .modes{display:flex;gap:0;margin-bottom:18px;border:1px solid var(--ink);width:fit-content;max-width:100%;flex-wrap:wrap}
+  .modes button{font-family:var(--jp);font-weight:500;font-size:13px;padding:8px 18px;background:transparent;border:0;border-right:1px solid var(--ink);cursor:pointer;color:var(--ink)}
+  .modes button:last-child{border-right:0}
+  .modes button[aria-pressed="true"]{background:var(--teal);color:var(--paper)}
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px 20px;align-items:end}
+  .field label{display:block;font-size:12px;color:var(--graphite);margin-bottom:5px;font-weight:500}
+  .field label .hint{color:var(--hair);font-size:10.5px;font-weight:400}
+  .field .row{display:flex;align-items:baseline;border-bottom:1.5px solid var(--ink)}
+  .field input{font-family:var(--mono);font-size:22px;font-weight:500;width:100%;border:0;background:transparent;padding:2px 0;color:var(--teal);-moz-appearance:textfield}
+  .field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .field input:focus{outline:none}
+  .field .unit{font-family:var(--mono);font-size:12px;color:var(--graphite);padding-left:6px}
+  .field.range input[type=range]{width:100%;accent-color:var(--teal);margin-top:8px}
+  .mode-note{font-size:12.5px;color:var(--graphite);margin-top:14px;border-top:1px dashed var(--hair);padding-top:10px}
+  .mode-note b{color:var(--ink);font-weight:700}
+
+  .stage{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;margin-bottom:22px}
+  @media(max-width:860px){.stage{grid-template-columns:1fr}}
+  .stage-top{display:grid;grid-template-columns:1.05fr .95fr}
+  .stage-top .subpanel:first-child{padding-right:24px}
+  .stage-top .subpanel:nth-child(2){padding-left:24px;border-left:1px solid var(--hair)}
+  .gauge-block{border-top:1px solid var(--hair);margin-top:18px;padding-top:16px}
+  @media(max-width:860px){.stage-top{grid-template-columns:1fr}.stage-top .subpanel:first-child{padding-right:0;border-bottom:1px solid var(--hair);padding-bottom:16px;margin-bottom:16px}.stage-top .subpanel:nth-child(2){padding-left:0;border-left:0}}
+  .card{padding:16px clamp(14px,2vw,20px)}
+  .card h2{font-size:15px;margin:0 0 2px;font-weight:700}
+  .card h2 .en{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--graphite);letter-spacing:.08em}
+  .card .h2sub{font-size:12px;color:var(--graphite);margin:0 0 12px}
+  svg{display:block;width:100%;height:auto}
+  svg text{font-family:'Noto Sans JP',system-ui,sans-serif}
+  table,.stat .v,.field input,.ex .ang{font-variant-numeric:tabular-nums}
+  .drawing-wrap{background:repeating-linear-gradient(0deg,transparent,transparent 27px,var(--hair-2) 27px,var(--hair-2) 28px),repeating-linear-gradient(90deg,transparent,transparent 27px,var(--hair-2) 27px,var(--hair-2) 28px);border:1px solid var(--hair)}
+
+  .readout{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;padding-top:12px;border-top:1px solid var(--hair)}
+  .stat{min-width:74px}
+  .stat .k{font-size:11px;color:var(--graphite);font-weight:500}
+  .stat .v{font-family:var(--mono);font-size:20px;font-weight:600;line-height:1.1}
+  .stat .v small{font-size:11px;font-weight:400;color:var(--graphite)}
+
+  .verdict{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:6px 13px;border:1.5px solid;margin-top:14px}
+  .verdict .dot{width:9px;height:9px;border-radius:50%}
+
+  .options{margin-bottom:24px}
+  .options .card{padding-bottom:6px}
+  .tablescroll{overflow-x:auto;margin:0 -2px}
+  table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:13px;min-width:580px}
+  thead th{text-align:right;font-weight:600;font-size:11px;color:var(--graphite);padding:8px 12px;border-bottom:1.5px solid var(--ink);white-space:nowrap;font-family:var(--jp)}
+  thead th:first-child{text-align:left}
+  tbody td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--hair-2);white-space:nowrap}
+  tbody td:first-child{text-align:left}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:rgba(14,110,140,.06)}
+  tbody tr[aria-selected="true"]{background:rgba(14,110,140,.12);box-shadow:inset 3px 0 0 var(--teal)}
+  .badge{display:inline-block;font-family:var(--jp);font-size:12px;font-weight:700;padding:2px 10px;border:1.3px solid;border-radius:999px}
+  .pickcol{width:30px}
+  .pickdot{width:14px;height:14px;border:1.5px solid var(--graphite);border-radius:50%;display:inline-block;vertical-align:middle}
+  tr[aria-selected="true"] .pickdot{background:var(--teal);border-color:var(--teal);box-shadow:inset 0 0 0 2.5px var(--paper)}
+  .rec-tag{font-family:var(--jp);font-size:10px;color:var(--green);font-weight:700;display:block;margin-top:1px}
+  .empty{font-size:13px;color:var(--graphite);padding:18px 12px;font-family:var(--jp)}
+
+  .ex-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  .ex{border:1px solid var(--hair);padding:14px;background:rgba(255,253,247,.72);box-shadow:3px 3px 0 var(--shadow)}
+  .ex.near{border-color:var(--teal);box-shadow:3px 3px 0 rgba(14,110,140,.22)}
+  .ex .name{font-weight:700;font-size:15px;line-height:1.3}
+  .ex .name small{display:block;font-family:var(--mono);font-weight:400;font-size:11px;color:var(--graphite);margin-top:2px}
+  .ex .kind{font-size:11px;color:var(--graphite);margin:8px 0 6px;font-weight:500}
+  .ex .ang{font-family:var(--mono);font-size:26px;font-weight:600}
+  .ex .ang small{font-size:12px;font-weight:400;color:var(--graphite)}
+  .anglebar{position:relative;height:8px;background:var(--paper-2);border:1px solid var(--hair);margin-top:10px}
+  .anglebar .fill{position:absolute;left:0;top:0;bottom:0;background:var(--teal);opacity:.5}
+  .anglebar .you{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+  .ex .delta{font-family:var(--mono);font-size:11px;color:var(--graphite);margin-top:6px}
+  .ex.near .delta{color:var(--teal);font-weight:600}
+  .tag{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:10px;border:1px solid currentColor;vertical-align:middle}
+  .tag-in{color:var(--teal)} .tag-out{color:var(--green)} .tag-slope{color:var(--ramp)}
+  .ex .cmp{margin-top:8px} .ex .cmp svg{width:100%;height:auto;display:block}
+
+  details.formulas{margin-top:12px;margin-bottom:34px;padding-top:4px}
+  details.formulas summary{font-size:13px;font-weight:700;cursor:pointer;padding:10px 0;list-style:none;color:var(--ink)}
+  details.formulas summary::-webkit-details-marker{display:none}
+  details.formulas summary::before{content:"＋ ";color:var(--teal)}
+  details.formulas[open] summary::before{content:"− "}
+  .fbody{font-size:13px;color:var(--ink);line-height:1.9;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:30px;align-items:start}
+  @media(max-width:860px){.fbody{grid-template-columns:1fr}}
+  .ftext{min-width:0;max-width:64ch}
+  .ffigs{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .figcard{border:1px solid var(--hair);background:rgba(255,253,247,.6);padding:12px}
+  .figcard .figttl{font-size:12.5px;font-weight:700;color:var(--ink);margin:0 0 8px}
+  .figcard .figcap{font-size:11px;color:var(--graphite);margin:8px 0 0;line-height:1.6}
+  .figcard svg{width:100%;height:auto}
+  .fbody p{margin:.4em 0}
+  .fbody .eq{font-family:var(--mono);background:var(--paper-2);border-left:2px solid var(--teal);padding:8px 12px;margin:10px 0;overflow-x:auto;font-size:12.5px}
+  .fbody .src{color:var(--graphite);font-size:12px;margin-top:14px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11.5px;color:var(--graphite);margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+  .sitefoot{font-size:11.5px;color:var(--graphite);margin-top:30px;border-top:1px solid var(--hair);padding-top:14px;line-height:1.8}
+  .sitefoot code{font-family:var(--mono);color:var(--ink)}
+  ::selection{background:var(--teal);color:var(--paper)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="langtoggle">
+      <button class="langbtn" data-lang="ja" onclick="setLang('ja')" aria-pressed="true">日本語</button>
+      <button class="langbtn" data-lang="en" onclick="setLang('en')" aria-pressed="false">EN</button>
+    </div>
+    <div class="mast-text">
+    <div class="eyebrow" data-i18n="brand">KAIDAN STUDIO · 階段スタジオ</div>
+    <h1><span data-i18n="h1">階段をつくる</span><span class="small" data-i18n="h1sub">階段を構成する基本寸法から、最適な蹴上げ・踏面を試算する</span></h1>
+    </div>
+    <div class="mast-fig"><svg viewBox="147 18 66 126" role="img" aria-label="階段の蹴上げ S と踏面 A を示す図"><svg x="150" y="22" width="60" height="98" viewBox="0 0 162.26 272.39" preserveAspectRatio="xMidYMid meet" overflow="hidden" xmlns="http://www.w3.org/2000/svg">
+              <polyline points="37.03 270.89 97.19 270.89 94.36 227.08 154.41 227.08 151.78 182.97 162.16 183.69" fill="none" vector-effect="non-scaling-stroke" stroke="var(--ink)" stroke-width="1.5"/>
+              <path d="M23.91,133.7L12.31,29.8S8.08,5.92,27.81,1.17s27.84,13.25,27.84,13.25l59.2,75.04s9.79,6.82,2.06,24.67-6.38,13.06-10.22,31.62-12.78,41.38-12.91,48.72,1.62,11.83,8.12,15.71,19.75,7,22,9.75,3.25,5.88,2,6.25-54-2.5-55.38-3.56-3.75-.44-2.62-5.94,5.62-19.62,6.25-24.75,3.12-39.74,6.12-51.68,11.12-35.07,11.12-35.07l-37.5-31.75-2.5,63.22s-12.62,45.03-14.12,51.78-7.66,33.88-8.02,40.88,2.52,16.38,8.14,21.88,13.56,11.12,15.78,14.75,1.35,5.61,1.35,5.61L3.03,248.92s-3-.75-2.62-3,9.62-16.65,10.38-21.39-.07-40.49,1.53-48.11,6.47-31.11,9.1-36.18,2.5-6.54,2.5-6.54Z" fill="none" vector-effect="non-scaling-stroke" stroke="#4d4d4d" stroke-width="1"/>
+              <ellipse cx="37.16" cy="134.69" rx="13.38" ry="14.47" fill="none" vector-effect="non-scaling-stroke" stroke="#4d4d4d" stroke-width="1"/>
+              <ellipse cx="106.21" cy="101.8" rx="14.14" ry="13.66" fill="none" vector-effect="non-scaling-stroke" stroke="#4d4d4d" stroke-width="1"/>
+              <circle cx="82.53" cy="194.46" r="9.39" fill="none" vector-effect="non-scaling-stroke" stroke="#4d4d4d" stroke-width="1"/>
+              <circle cx="19.94" cy="227.99" r="9.38" fill="none" vector-effect="non-scaling-stroke" stroke="#4d4d4d" stroke-width="1"/>
+              <polyline points="55.65 14.42 53.91 73.42 12.31 35.61" fill="none" vector-effect="non-scaling-stroke" stroke="#4d4d4d" stroke-width="1"/>
+            </svg>
+            <line x1="164" y1="125" x2="186" y2="125" stroke="var(--teal)" stroke-width="0.4"/>
+            <line x1="164" y1="121" x2="164" y2="129" stroke="var(--teal)" stroke-width="0.4"/>
+            <line x1="186" y1="121" x2="186" y2="129" stroke="var(--teal)" stroke-width="0.4"/>
+            <text x="175" y="137" fill="var(--teal)" font-size="4.2" text-anchor="middle">A</text>
+            <line x1="191" y1="104" x2="191" y2="119" stroke="var(--teal)" stroke-width="0.4"/>
+            <line x1="187" y1="104" x2="195" y2="104" stroke="var(--teal)" stroke-width="0.4"/>
+            <line x1="187" y1="119" x2="195" y2="119" stroke="var(--teal)" stroke-width="0.4"/>
+            <text x="198" y="114" fill="var(--teal)" font-size="4.2">S</text></svg></div>
+  </header>
+
+  <details class="formulas">
+    <summary data-i18n="formulas_summary">計算根拠と数式</summary>
+    <div class="fbody">
+      <div class="ftext">
+      <p data-i18n-html="f_basic"><b>設計の基本。</b>階高（総上り高）を段数で割って蹴上げ S を求め、<b>2S+A = 610–650mm</b> に収まり <b>S ≤ 230mm</b>（基準法）かつ用途別の最適勾配に近い候補を選びます。身長や脚の角度は入力しません。</p>
+      <p data-i18n-html="f_origin"><b>（参考）寸法の由来。</b>この快適域は、平均的な脚の長さ L1・L2（身長172cmで L1=419mm, L2=477mm）から下図のように導かれます。</p>
+      <div class="eq" data-i18n-html="eq1">L1 = 419/1720 × 身長　／　L2 = 477/1720 × 身長</div>
+      <div class="eq" data-i18n-html="eq2">A（踏面）= L2·cos β − L1·sin α<br>S（蹴上）= (L1 + L2) − (L1·cos α + L2·sin β)</div>
+      <p data-i18n-html="f_example">身長172cm・α=15°・β=40° のとき A=257mm, S=185mm となります。</p>
+      <p data-i18n-html="f_comfort"><b>歩行の快適性。</b>「蹴上げ2つ＋踏面1つ」が歩幅に等しいと歩きやすく、実務ではその合計を 610–650mm に収め、蹴上げ S は 230mm 以下（基準法）とします。</p>
+      <div class="eq" data-i18n-html="eq3">2S + A = 610–650 mm　（蹴上げ2つ＋踏面1つ ＝ 歩幅）</div>
+      <p data-i18n-html="f_angle"><b>角度と勾配チャート。</b>θ = arctan(S / A)。基準線：住宅の法定最急 56.9°（S=230/A=150）、内部階段の最適 30–33°、歩道橋階段 1/2（26.6°）、屋内最急スロープ 1/8（7.1°）、身障者スロープ 1/12（4.8°）。</p>
+      <p data-i18n-html="f_byuse"><b>用途別の最適勾配。</b>内部階段は 30–33°（蹴上げ高め）、外部階段は 20–30°（蹴上げを低く・踏面を深く）を最適とし、推奨蹴上げ・採点・チャートのハイライト・実例の並びを用途に応じて切り替えます。</p>
+      <p data-i18n-html="f_code"><b>基準法フラグ（住宅）。</b>蹴上 S ≤ 230mm、踏面 A ≥ 150mm。建物用途により制限は異なります。本ツールは住宅を前提としています。</p>
+      <p class="src" data-i18n="f_src">実例の角度は概算で読み取った参考値です。本ツールは設計の補助であり、法適合性の判断や構造設計者によるレビューの代わりにはなりません。</p>
+      </div><!-- /.ftext -->
+
+      <div class="ffigs">
+        <div class="figcard">
+          <p class="figttl" data-i18n="fig1_ttl">身体寸法から最適寸法へ</p>
+          <svg viewBox="0 0 217.5 371.6" role="img" aria-label="身体寸法の構成図" style="display:block;margin:0 auto;width:auto;max-height:320px;max-width:100%"><!-- Generator: Adobe Illustrator 30.5.1, SVG Export Plug-In . SVG Version: 2.1.4 Build 3)  -->
+  <defs>
+    <style>
+      .bdf0 {
+        stroke: #000;
+      }
+
+      .bdf0, .bdf1, .bdf2, .bdf3, .bdf4, .bdf5, .bdf6, .bdf7, .bdf8, .bdf9, .bdf10 {
+        fill: none;
+      }
+
+      .bdf0, .bdf3, .bdf4, .bdf6, .bdf7, .bdf9 {
+        stroke-miterlimit: 10;
+      }
+
+      .bdf1, .bdf4, .bdf7, .bdf9 {
+        stroke: #6b655a;
+      }
+
+      .bdf1, .bdf5, .bdf6, .bdf7 {
+        stroke-width: .5px;
+      }
+
+      .bdf2 {
+        stroke-width: 1.2px;
+      }
+
+      .bdf2, .bdf10 {
+        stroke: red;
+      }
+
+      .bdf3 {
+        stroke: #ed1f24;
+        stroke-width: .8px;
+      }
+
+      .bdf11 {
+        fill: #f4f3ef;
+        stroke-width: 1.6px;
+      }
+
+      .bdf11, .bdf5, .bdf6, .bdf8 {
+        stroke: #0e6e8c;
+      }
+
+      .bdf4 {
+        stroke-dasharray: 12 4 2 4;
+        stroke-width: .2px;
+      }
+
+      .bdf12, .bdf13, .bdf14, .bdf15, .bdf16, .bdf17 {
+        isolation: isolate;
+      }
+
+      .bdf13, .bdf14, .bdf15 {
+        fill: #0e6e8c;
+      }
+
+      .bdf13, .bdf14, .bdf16, .bdf17 {
+        font-family: ArialMT, Arial;
+      }
+
+      .bdf13, .bdf15, .bdf16 {
+        font-size: 11.2px;
+      }
+
+      .bdf8, .bdf10 {
+        stroke-width: 2px;
+      }
+
+      .bdf14 {
+        font-size: 11.3px;
+      }
+
+      .bdf15 {
+        font-family: Arial-BoldMT, Arial;
+        font-weight: 700;
+      }
+
+      .bdf9 {
+        stroke-width: .8px;
+      }
+
+      .bdf16 {
+        fill: red;
+      }
+
+      .bdf17 {
+        fill: #6b655a;
+        font-size: 10.3px;
+      }
+    </style>
+  </defs>
+  <g id="leg-L1-L2">
+    <line class="bdf8" x1="100" y1="182.3" x2="83.1" y2="254.8"/>
+    <line class="bdf8" x1="83.1" y1="254.8" x2="143.7" y2="306.7"/>
+  </g>
+  <g id="joints">
+    <circle class="bdf11" cx="99.8" cy="183.2" r="3.2"/>
+    <circle class="bdf11" cx="83.3" cy="254.5" r="3.2"/>
+  </g>
+  <g id="angles">
+    <path class="bdf10" d="M101.1,208.9c-2.9-.4-5.6-1.3-8.1-2.7"/>
+    <g class="bdf12">
+      <g class="bdf12">
+        <text class="bdf16" transform="translate(92.9 220.8)"><tspan x="0" y="0">α</tspan></text>
+      </g>
+    </g>
+    <path class="bdf2" d="M131.9,310.9c0-5.3,1.9-10.5,5.3-14.5"/>
+    <g class="bdf12">
+      <g class="bdf12">
+        <text class="bdf16" transform="translate(131.2 319)"><tspan x="0" y="0">β</tspan></text>
+      </g>
+    </g>
+  </g>
+  <g id="A-dim">
+    <line class="bdf6" x1="100.3" y1="358.8" x2="141.7" y2="358.8"/>
+    <line class="bdf6" x1="100.3" y1="354.1" x2="100.3" y2="363.5"/>
+    <line class="bdf5" x1="141.7" y1="354.1" x2="141.7" y2="363.5"/>
+    <g class="bdf12">
+      <g class="bdf12">
+        <text class="bdf14" transform="translate(118.2 357.1)"><tspan x="0" y="0">A</tspan></text>
+      </g>
+    </g>
+  </g>
+  <g id="S-dim">
+    <line class="bdf5" x1="18.9" y1="306.5" x2="18.9" y2="339.9"/>
+    <line class="bdf5" x1="14.7" y1="306.7" x2="24" y2="306.7"/>
+    <line class="bdf5" x1="14.7" y1="339.8" x2="24" y2="339.8"/>
+    <g class="bdf12">
+      <g class="bdf12">
+        <text class="bdf13" transform="translate(.7 324.8)"><tspan x="0" y="0">S</tspan></text>
+      </g>
+    </g>
+  </g>
+  <g id="h-dims">
+    <line class="bdf1" x1="18.9" y1="180.9" x2="18.9" y2="276.1"/>
+    <line class="bdf1" x1="14.2" y1="180.9" x2="23.5" y2="180.9"/>
+    <line class="bdf1" x1="14.2" y1="254.6" x2="23.5" y2="254.6"/>
+    <g class="bdf12">
+      <g class="bdf12">
+        <text class="bdf17" transform="translate(0 231.3)"><tspan x="0" y="0">h1</tspan></text>
+      </g>
+    </g>
+    <line class="bdf1" x1="18.9" y1="276.1" x2="18.9" y2="306.7"/>
+    <g class="bdf12">
+      <g class="bdf12">
+        <text class="bdf17" transform="translate(0 284)"><tspan x="0" y="0">h2</tspan></text>
+      </g>
+    </g>
+  </g>
+  <path class="bdf3" d="M169.8,101.2"/>
+  <polyline class="bdf0" points="32.5 371.1 81.7 371.1 77.8 339 126 339 122.3 306.7 171.6 306.7 168 274.5 217.5 274.5"/>
+  <ellipse class="bdf7" cx="101.3" cy="318.6" rx="7" ry="4.6"/>
+  <path class="bdf9" d="M108.3,318.6s.7,5.2,2.1,10c1.3,4.7,1,9.9,1,9.9l-44.1.4s-.9-1.4,0-2.5,13.1-3.9,17-6,5.8-2.5,7.3-5.6,2.3-1.5,2.6-6.2.4-17.4,0-28.3-4.1-30.6-3.2-34.6-5.3-45.8-5.3-45.8c0,0-3.4-15.8-2.5-24.1"/>
+  <path class="bdf9" d="M117.2,184c-1.7,23-1.4,21-2.5,36.6-1.1,15.6-4.6,28.6-3.3,36.3,1.3,7.8,4.1,21.6,2.2,32.6-1.9,11-3.9,21.9-4.6,26.2l-.7,4.3"/>
+  <path class="bdf7" d="M117.2,183.3c0,8.6-8.6,16.2-17.9,16.2s-16-7.6-16-16.2,7.6-15.6,17-15.6,17,7,17,15.6h-.1Z"/>
+  <circle class="bdf7" cx="101.3" cy="256.3" r="10.2"/>
+  <path class="bdf9" d="M71.4,252.5l10.4-65.5-.8-3.1s-7.1-3.2-6.8-6.4.3-22.7,1.7-27.4,2.6-11.5,2.6-11.5c0,0-1.6-9.7-1.4-14.4s2.4-1.8,0-10.1c-2.4-8.3-3.5-11.5-2.4-15.9s5.8-16.9,8.4-20.4,4.9-3.2,5.2-7.2-3.7-10.3-3.7-10.3l-.4-4.9h0c-.5-.5-5,2.5-6.4-1-.7-2.1-.9-1.8-.9-1.8l-.4-3.9-.8-1.5-.7-3.1,1.8-2.3-.4-1.5s-3.4-.9-2.8-2.3,6.7-6.6,6.6-9.2-1.7-5.8,0-7.8,7.8-11.6,15.8-10.6,15.8,3.4,17.8,9.2,2,10.9,1.7,15.3-7.3,13.8-7.3,13.8c0,0-2.3,5.8-.9,11.6s4.9,6.1,6.3,14.4c1.3,8.3-.6,46.1-.6,46.1,0,0,.7,5.8,0,9.7s-1.8,11.2-.8,14.8,1.3,9.4,2.7,19,2.4,14,2.4,14v8"/>
+  <path class="bdf9" d="M78.5,264.2s17.2,5.1,27.6,10.2c10.4,4.9,23.3,12.1,23.3,12.1,0,0,.7,2.3,0,4s-17.7,16.7-19.8,17.2-.6,3.5,1.2,2.8,41.4-14,41.4-14c0,0,1.7,2.3-1.1-3.5-2.8-5.9-6.6-11.9-9.2-14.8s-27.6-22.7-32.7-25.5-7.2-1.7-11.6-3.7-1.8-2.1-1.3-3.3c2.1-5.3,7.8-19,10.1-26.8,3.1-10,8.4-21.3,10.2-27.4"/>
+  <path class="bdf7" d="M96.2,248.9c0,5.8-8.6,15.7-14.4,15.7s-10.6-4.7-10.6-10.6,4.7-10.6,10.6-10.6,14.4-.5,14.4,5.3h0v.2Z"/>
+  <path class="bdf7" d="M142.8,283.9c0,3.6-2.3,5.7-6,5.7s-7,0-7-3.8-.2-3.6,1.9-6.6c3.5-5,10.9-3.1,11.1,4.8h0Z"/>
+  <path class="bdf7" d="M152.5,66.7"/>
+  <path class="bdf7" d="M78.5,138.8s-2.6.7,6.5,0,12-1.4,16.1-.7,6.3.7,8.1,3.4,3.5,4.1,1.7,9c-1.9,4.9-4.6,12-6.1,13.2s.6,2-7.2,2-15.5-2.3-16.3-4.3-1.8-6.8-1.8-11.5-1.3-9.2-1.3-9.2"/>
+  <path class="bdf7" d="M91.3,114.4c3.9.2,4.9-.8,8.9,0s3.5,0,6.4,3.4,5.3,8,5.1,10.9,1.8,5.8-1.7,6.6-21.4,3.5-26.2,1.4-5.8-3.5-5.8-3.5c-.4.2-2.2-6.8-.9-10.1.9-2.2.9-2.5.9-2.5,0,0,0-4,1.3-6.5,0,0,.7-2.8,4.5-1.4,0,0,4.4,1.8,7.5,2v-.2h0Z"/>
+  <path class="bdf7" d="M125.3,126.8c1.9-1.1,4.3-1.4,6.3-.6s3,2.3,3.6,4,.8,3.6.8,5.5c0,4.2-.8,8.4-1.8,12.5-2.1,9.4-4.3,18.9-7.8,27.8-.6,1.3-1.2,2.8-2.5,3.4-1.8.7-3.8-.4-4.8-2.1s-.9-3.6-.9-5.6c0-9-.8-17.9,0-26.8s0-6.4.6-9.4,3.5-7,6.5-8.8h0Z"/>
+  <path class="bdf7" d="M128.4,178.1c1.9,2.6,3.1,5.7,4.2,8.8.5,1.2,1,2.4,2.1,3.1.8.5,2,0,2.7-.7s1-1.7,1.3-2.6.7-1.8,1-2.7,1.6-1.2,2.5-.7,1.3,1.5,1.3,2.4c0,1.5-.7,2.9-1.6,4s-2.3,1.9-3.6,2.5c-2.3,1.2-4.9,2.1-7.5,2.8s-1.5.4-2.1.2c-.9-.3-1.6-1-2.2-1.7-1.5-1.7-3-3.5-3.5-5.6-.5-1.7-1.1-3.2-2-4.7-.7-1.3-1.7-2.5-2.2-3.9-1-2.2-.8-6.8,2.6-6.7s5.8,3.5,7.2,5.5h-.2Z"/>
+  <path class="bdf7" d="M92.9,79.2c-1.3,3.5-4.1,13.4-2.6,16.8,1.4,3.4,4.8,5.3,7.6,7.6,4.4,3.5,7.6,8.3,10.7,13.1,3.1,4.8,2.3,3.5,3,5.6.2.6.3,1.2.5,1.8.8,3,1.7,6.1,3.6,8.5.9,1.2,2.1,2.1,3.3,3.2s3.3,2.5,5.2,2.8c1.4.2,2.7-.2,4-.7,1.4-.5,2.8-1.2,4.1-2s2.1-3.5,1.5-5.5-2.1-3.5-3.3-5.2c-2.2-3.1-3.8-6.4-5.3-9.9-3-6.8-3.8-14.5-7.3-21.1-.9-1.8-2.1-3.5-3.2-5.2-1.8-2.7-3.5-5.4-5.8-7.7s-5-4.1-8.2-4.7-5.7.7-7.8,3"/>
+  <path class="bdf7" d="M129.1,131.4c-.3.2-.4.7,0,.9.2-.2.4-.6.2-.7s-.7,0-.5.2"/>
+  <path class="bdf7" d="M97.9,151.9c-.6,0-.3,1.2.3.9v-.7"/>
+  <path class="bdf7" d="M122.2,175.8v.9c.2.2.6-.6,0-.7"/>
+  <path class="bdf7" d="M100,182.3c0,.4.4.7.7.6v-.7c-.3-.2-.7,0-.7.3s0,.7.4.7"/>
+  <path class="bdf7" d="M82.1,254.3c0,.3.6.3.6,0-.3-.2-.6-.3-.8-.3,0,.3-.2.7-.2.9.4.3.8-.5.5-.7"/>
+  <path class="bdf7" d="M100.9,256.6c-.2.2,0,.6.4.5,0-.5-.5-.8-.8-.8-.2.3,0,.7.4.8"/>
+  <path class="bdf7" d="M136,283.4c0,.2,0,.4.3.4s.2-.3,0-.5c-.3,0-.6.5-.3.7"/>
+  <path class="bdf7" d="M101,319.4c.3.3.8,0,.8-.4s-.7-.6-.9-.2c0,.3.7.3.5,0-.2,0-.2.4,0,.5s.4,0,.4-.2"/>
+  <path class="bdf7" d="M99.6,46.3c-.2,0-.3.4-.2.7.3.2.7-.2.6-.5"/>
+  <path class="bdf7" d="M99.6,67.8c0,.3.3.5.5.4.2-.3-.3-.7-.5-.5"/>
+  <path class="bdf7" d="M99.8,86.1c.3,0,.6,0,.7-.3,0-.5-.7-.7-1.1-.5-.3.2,0,.7.3.7"/>
+  <path class="bdf7" d="M99.3,126.8c.2,0,0,.3,0,.2"/>
+  <line class="bdf4" x1="100" x2="100" y2="371.1"/>
+  <g id="leg-labels">
+    <g class="bdf12">
+      <g class="bdf12">
+        <text class="bdf15" transform="translate(74.5 231.3)"><tspan x="0" y="0">L1</tspan></text>
+      </g>
+    </g>
+    <g class="bdf12">
+      <g class="bdf12">
+        <text class="bdf15" transform="translate(99.4 293.3)"><tspan x="0" y="0">L2</tspan></text>
+      </g>
+    </g>
+  </g></svg>
+          <p class="figcap" data-i18n-html="fig1_cap">脚の2区間 L1・L2 と角度 α・β から踏面 A と蹴上げ S が決まる。<br>A = L2·cosβ − L1·sinα ／ S = (L1+L2) − (L1·cosα + L2·sinβ)</p>
+        </div>
+
+        <div class="figcard">
+          <p class="figttl" data-i18n="fig2_ttl">蹴上げ・踏面と人体動作</p>
+          <svg viewBox="0 0 360 196" role="img" aria-label="人体動作と寸法">
+            <!-- 平地 -->
+            <text x="60" y="14" fill="var(--graphite)" font-size="11" text-anchor="middle" font-weight="600" data-i18n="fig_flat">平地</text>
+            <svg x="16" y="22" width="88" height="98" viewBox="0 0 235 255.5" preserveAspectRatio="xMidYMax meet" overflow="hidden" xmlns="http://www.w3.org/2000/svg"><!-- Generator: Adobe Illustrator 30.5.1, SVG Export Plug-In . SVG Version: 2.1.4 Build 3)  -->
+  <defs>
+    <style>
+      .hira0 {
+        stroke: #000;
+        stroke-linecap: round;
+        stroke-width: 3px;
+      }
+
+      .hira0, .hira1, .hira2, .hira3 {
+        fill: none;
+        stroke-miterlimit: 10;
+      }
+
+      .hira1 {
+        stroke-width: .5px;
+      }
+
+      .hira1, .hira2, .hira3 {
+        stroke: #6b655a;
+      }
+
+      .hira2 {
+        stroke-width: .8px;
+      }
+    </style>
+  </defs>
+  <path class="hira2" d="M100.2,26.1s-20.2,91-22.2,94.2c0,0-9.5,13.6-18.5,28.5s-16.9,39.8-20.1,47-17.1,20.2-16.7,24,28.3,19,36,23.5,15.2,9.7,15.2,9.7c0,0,6.7,5.3,2.8-1.3s-20-20.3-20-28.7-4.3-10.9-1.7-15.7,24.5-40.5,29.2-45.3,19.1-26,19.1-26l15.4-42.9s12.2,27.3,13.7,42.9,3.7,33.9,6.5,42.7,15.8,36.2,15.5,44.3-3.3,27.1-1.3,28.7.8,2.2,10.8,1.3,46.2-5.2,46.2-5.2c0,0,5.2-2.2,0-4.7s-29-3.7-31.1-9.5-12.2-33.9-15.1-60.2-5.1-45.8-5.1-45.8l-13.7-96.1"/>
+  <circle class="hira1" cx="91.3" cy="126.7" r="14.5"/>
+  <path class="hira1" d="M158.1,130.9c0,7.3-4.4,14.5-11.7,14.5s-14.6-7.2-14.6-14.5,5.9-15.5,13.1-15.5,13.1,8.2,13.1,15.5Z"/>
+  <circle class="hira1" cx="45.2" cy="205" r="9.5"/>
+  <circle class="hira1" cx="164.7" cy="223" r="9.8"/>
+  <path class="hira3" d="M147.1,62.2"/>
+  <line class="hira1" x1="119.1" y1="94.2" x2="144.9" y2="29.8"/>
+  <path class="hira2" d="M100.2,26.1c0-.5,2.7-11.8,2.9-12.2,2.8-6.4,7.4-13.4,20.2-13.5,10.1,0,19.9,10.7,21.1,24.3,0,.5.5,6.2.5,6.6"/>
+  <path class="hira1" d="M118.5,93.1l-18.3-67"/>
+  <line class="hira0" x1="1.5" y1="254" x2="233.5" y2="254"/></svg>
+            <line x1="30" y1="134" x2="95" y2="134" stroke="var(--teal)" stroke-width="1"/>
+            <line x1="30" y1="129" x2="30" y2="139" stroke="var(--teal)" stroke-width="1"/>
+            <line x1="95" y1="129" x2="95" y2="139" stroke="var(--teal)" stroke-width="1"/>
+            <text x="62" y="147" fill="var(--teal)" font-size="11" text-anchor="middle">N</text>
+            <text x="61" y="170" fill="var(--ink)" font-size="11" text-anchor="middle">2S+A=N</text>
+            <text x="61" y="184" fill="var(--graphite)" font-size="10" text-anchor="middle">S=0 → N=A</text>
+                        <!-- 階段 -->
+            <text x="180" y="14" fill="var(--graphite)" font-size="11" text-anchor="middle" font-weight="600" data-i18n="fig_stair">階段</text>
+            <svg x="150" y="22" width="60" height="98" viewBox="0 0 162.2 272" preserveAspectRatio="xMidYMid meet" overflow="hidden" xmlns="http://www.w3.org/2000/svg"><!-- Generator: Adobe Illustrator 30.5.1, SVG Export Plug-In . SVG Version: 2.1.4 Build 3)  -->
+  <defs>
+    <style>
+      .kai0 {
+        stroke-width: .5px;
+      }
+
+      .kai0, .kai1, .kai2 {
+        fill: none;
+      }
+
+      .kai0, .kai2 {
+        stroke: #6b655a;
+      }
+
+      .kai1 {
+        stroke: #1c1a17;
+        stroke-width: 1.5px;
+      }
+
+      .kai2 {
+        stroke-width: .8px;
+      }
+    </style>
+  </defs>
+  <polyline class="kai1" points="37 270.9 97.2 270.9 94.4 227.1 154.4 227.1 151.8 183 162.2 183.7" vector-effect="non-scaling-stroke"/>
+  <path class="kai2" d="M23.9,133.7L12.3,29.8S8.1,5.9,27.8,1.2c19.7-4.8,27.8,13.3,27.8,13.3l59.2,75s9.8,6.8,2.1,24.7-6.4,13.1-10.2,31.6c-3.8,18.6-12.8,41.4-12.9,48.7s1.6,11.8,8.1,15.7,19.8,7,22,9.8,3.2,5.9,2,6.2-54-2.5-55.4-3.6-3.8-.4-2.6-5.9,5.6-19.6,6.2-24.8,3.1-39.7,6.1-51.7,11.1-35.1,11.1-35.1l-37.5-31.8-2.5,63.2s-12.6,45-14.1,51.8-7.7,33.9-8,40.9,2.5,16.4,8.1,21.9,13.6,11.1,15.8,14.8,1.3,5.6,1.3,5.6L3,248.9s-3-.8-2.6-3,9.6-16.6,10.4-21.4,0-40.5,1.5-48.1,6.5-31.1,9.1-36.2,2.5-6.5,2.5-6.5h0Z" vector-effect="non-scaling-stroke"/>
+  <ellipse class="kai0" cx="37.2" cy="134.7" rx="13.4" ry="14.5" vector-effect="non-scaling-stroke"/>
+  <ellipse class="kai0" cx="106.2" cy="101.8" rx="14.1" ry="13.7" vector-effect="non-scaling-stroke"/>
+  <circle class="kai0" cx="82.5" cy="194.5" r="9.4" vector-effect="non-scaling-stroke"/>
+  <circle class="kai0" cx="19.9" cy="228" r="9.4" vector-effect="non-scaling-stroke"/>
+  <polyline class="kai0" points="55.6 14.4 53.9 73.4 12.3 35.6" vector-effect="non-scaling-stroke"/></svg>
+            <line x1="164" y1="125" x2="186" y2="125" stroke="var(--teal)" stroke-width="1"/>
+            <line x1="164" y1="121" x2="164" y2="129" stroke="var(--teal)" stroke-width="1"/>
+            <line x1="186" y1="121" x2="186" y2="129" stroke="var(--teal)" stroke-width="1"/>
+            <text x="175" y="137" fill="var(--teal)" font-size="11" text-anchor="middle">A</text>
+            <line x1="191" y1="104" x2="191" y2="119" stroke="var(--teal)" stroke-width="1"/>
+            <line x1="187" y1="104" x2="195" y2="104" stroke="var(--teal)" stroke-width="1"/>
+            <line x1="187" y1="119" x2="195" y2="119" stroke="var(--teal)" stroke-width="1"/>
+            <text x="198" y="114" fill="var(--teal)" font-size="11">S</text>
+            <text x="180" y="176" fill="var(--ink)" font-size="11" text-anchor="middle">2S+A=N</text>
+                        <!-- 梯子 -->
+            <text x="316" y="14" fill="var(--graphite)" font-size="11" text-anchor="middle" font-weight="600" data-i18n="fig_ladder">梯子</text>
+            <svg x="284" y="23" width="58" height="102" viewBox="0 0 237.4 423" preserveAspectRatio="xMidYMid meet" overflow="hidden" xmlns="http://www.w3.org/2000/svg"><!-- Generator: Adobe Illustrator 30.5.1, SVG Export Plug-In . SVG Version: 2.1.4 Build 3)  -->
+  <defs>
+    <style>
+      .hashi0 {
+        stroke-width: 3px;
+      }
+
+      .hashi0, .hashi1, .hashi2, .hashi3, .hashi4, .hashi5 {
+        fill: none;
+        stroke: #6b655a;
+      }
+
+      .hashi0, .hashi2, .hashi3, .hashi4, .hashi5 {
+        stroke-miterlimit: 10;
+      }
+
+      .hashi1 {
+        stroke-miterlimit: 10;
+        stroke-width: .5px;
+      }
+
+      .hashi6 {
+        fill: #6b655a;
+      }
+
+      .hashi2 {
+        stroke-width: 2px;
+      }
+
+      .hashi3 {
+        stroke-width: .5px;
+      }
+
+      .hashi4 {
+        stroke-width: .8px;
+      }
+    </style>
+  </defs>
+  <g id="Layer_2-2">
+    <line class="hashi0" x1="235.9" x2="235.9" y2="423" vector-effect="non-scaling-stroke"/>
+    <g>
+      <rect class="hashi5" x="187.5" y="12.3" width="48.4" height="7.3" vector-effect="non-scaling-stroke"/>
+      <rect class="hashi6" x="187.8" y="11.8" width="6.1" height="7.3" vector-effect="non-scaling-stroke"/>
+    </g>
+    <g>
+      <rect class="hashi5" x="187.5" y="112.7" width="48.4" height="7.3" vector-effect="non-scaling-stroke"/>
+      <rect class="hashi6" x="187.8" y="112.2" width="6.1" height="7.3" vector-effect="non-scaling-stroke"/>
+    </g>
+    <g>
+      <rect class="hashi5" x="187.5" y="213.4" width="48.4" height="7.3" vector-effect="non-scaling-stroke"/>
+      <rect class="hashi6" x="187.8" y="212.9" width="6.1" height="7.3" vector-effect="non-scaling-stroke"/>
+    </g>
+    <g>
+      <rect class="hashi5" x="187.5" y="314.6" width="48.4" height="7.3" vector-effect="non-scaling-stroke"/>
+      <rect class="hashi6" x="187.8" y="314.1" width="6.1" height="7.3" vector-effect="non-scaling-stroke"/>
+    </g>
+    <g>
+      <rect class="hashi5" x="187.5" y="396.8" width="48.4" height="7.3" vector-effect="non-scaling-stroke"/>
+      <rect class="hashi6" x="187.8" y="396.3" width="6.1" height="7.3" vector-effect="non-scaling-stroke"/>
+    </g>
+    <line class="hashi2" x1="235.9" y1="415" x2="235.9" y2="422.4" vector-effect="non-scaling-stroke"/>
+    <path class="hashi4" d="M33.4,104.6C15.2,105.4.4,89.8.4,71.6s14.8-33,33-33,25.7,11.4,33,25l20.4,30s-38.9,10.4-53.4,11Z" vector-effect="non-scaling-stroke"/>
+    <path class="hashi4" d="M40.6,39.6s37.1-.1,63.8-1,52-1.5,52-1.5c0,0,15.1-1,15.7.5,0,0,7.5.9,8.4,12.4s-1.9,26.4-1.6,49.6-.6,62.2,2.6,73.4,2.6,13.4,6.3,16.5,21.1,9.5,28.1,10,12.2-1.1,12.5,3c.1,2,.2,4,.1,5.5s-1.2,2.6-2.6,2.7l-71.5,3.7c-1.8,0-3.1-1.5-2.8-3.2,1.1-6.5,4-24.2,2.9-35.6-1.4-15-3.7-22.2-7.1-38.1s.4.9-4.1-18.1c-4.2-17.8-1.6-35.6-3-37.3-.6-.8-1.7-1.1-2.7-.9l-48.1,10.7c-1.6.4-2.6,2.1-1.9,3.7,2.4,6,8.6,20.3,18.2,34.4,12.6,18.6,23.1,36.8,25.3,45.1s4.3,37.8,12.9,58.3,10.1,43.2,18,52.2,5.5,9.9,16.8,9.9,30.4-2.7,35.8-3.4c0,0,.1,0,.2,0,2.9-.3,4.2,3.6,1.6,5.1-12.4,7.2-62.8,36.1-66.7,34.4-4.4-1.9-7.5-5.9-9.1-16s.9-10-2.1-18-21.2-34.1-26.9-50.1-5.9-38.4-14-50.3S27.8,110.4,17.4,101.6" vector-effect="non-scaling-stroke"/>
+    <ellipse class="hashi1" cx="112.9" cy="184.6" rx="19" ry="17.7" transform="translate(-77.2 81.2) rotate(-30)" vector-effect="non-scaling-stroke"/>
+    <ellipse class="hashi3" cx="167.9" cy="174.6" rx="13.5" ry="9" vector-effect="non-scaling-stroke"/>
+    <circle class="hashi3" cx="150.9" cy="293.6" r="13" vector-effect="non-scaling-stroke"/>
+    <path class="hashi3" d="M144.9,49.8c-6.4,13.4-12.1,24.8-5,31.1s16.8.7,31-8.6c12.6-8.2,12.6-25.3,5.5-31.7-7-6.4-25.1-4.4-31.5,9.2h0Z" vector-effect="non-scaling-stroke"/>
+  </g></svg>
+            <line x1="345" y1="53.8" x2="345" y2="78.1" stroke="var(--teal)" stroke-width="1"/>
+            <line x1="341" y1="53.8" x2="349" y2="53.8" stroke="var(--teal)" stroke-width="1"/>
+            <line x1="341" y1="78.1" x2="349" y2="78.1" stroke="var(--teal)" stroke-width="1"/>
+            <text x="351" y="69" fill="var(--teal)" font-size="11">S</text>
+            <text x="316" y="170" fill="var(--ink)" font-size="11" text-anchor="middle">2S+A=N</text>
+            <text x="316" y="184" fill="var(--graphite)" font-size="10" text-anchor="middle">A=0 → S=N/2</text>
+          </svg>
+          <p class="figcap" data-i18n="fig2_cap">平地は歩幅 N、階段は蹴上げ S と踏面 A、梯子は間隔 S。いずれも 2S + A = N の関係にある。</p>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- 入力 -->
+  <section class="panel inputs">
+    <div style="display:flex;flex-wrap:wrap;gap:20px;margin-bottom:18px">
+      <div>
+        <div style="font-size:11px;color:var(--graphite);margin-bottom:5px;font-weight:500" data-i18n="use_label">用途</div>
+        <div class="modes" role="group" aria-label="用途" style="margin-bottom:0">
+          <button id="u-in" aria-pressed="true" data-i18n="btn_interior">内部階段</button>
+          <button id="u-out" aria-pressed="false" data-i18n="btn_exterior">外部階段</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--graphite);margin-bottom:5px;font-weight:500" data-i18n="method_label">入力方法</div>
+        <div class="modes" role="group" aria-label="入力方法" style="margin-bottom:0">
+          <button id="m-ideal" aria-pressed="true" data-i18n="btn_ideal">快適優先</button>
+          <button id="m-fit" aria-pressed="false" data-i18n="btn_fit">寸法に合わせる</button>
+          <button id="m-verify" aria-pressed="false" data-i18n="btn_verify">S・A を検証</button>
+        </div>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field" id="riseField">
+        <label for="rise"><span data-i18n="rise_label">総上り高</span> <span class="hint" data-i18n="rise_hint">床〜床</span></label>
+        <div class="row"><input id="rise" type="text" inputmode="numeric" value="2,800"><span class="unit">mm</span></div>
+      </div>
+      <div class="field" id="runField">
+        <label for="run"><span data-i18n="run_label">水平距離</span> <span class="hint" data-i18n="run_hint">使える奥行き</span></label>
+        <div class="row"><input id="run" type="text" inputmode="numeric" value="3,600"><span class="unit">mm</span></div>
+      </div>
+      <div class="field" id="riserField" style="display:none">
+        <label for="riserIn"><span data-i18n="riser_label">蹴上 S</span> <span class="hint" data-i18n="riser_hint">riser</span></label>
+        <div class="row"><input id="riserIn" type="text" inputmode="numeric" value="180"><span class="unit">mm</span></div>
+      </div>
+      <div class="field" id="treadField" style="display:none">
+        <label for="treadIn"><span data-i18n="tread_label">踏面 A</span> <span class="hint" data-i18n="tread_hint">tread</span></label>
+        <div class="row"><input id="treadIn" type="text" inputmode="numeric" value="260"><span class="unit">mm</span></div>
+      </div>
+    </div>
+    <p class="mode-note" id="modeNote"></p>
+  </section>
+
+  <!-- 断面図 + 数値判定 + 勾配チャート を1枚の枠に統合 -->
+  <section class="panel card stagewrap" style="margin-bottom:22px">
+    <div class="stage-top">
+      <div class="subpanel">
+        <h2 data-i18n="sec_section">断面図</h2>
+        <p class="h2sub" data-i18n="sec_section_sub">選択した寸法の階段断面</p>
+        <div class="drawing-wrap"><svg id="stairSvg" viewBox="0 0 520 360" role="img" aria-label="階段断面図"></svg></div>
+      </div>
+      <div class="subpanel">
+        <h2 data-i18n="sec_readout">数値と判定</h2>
+        <p class="h2sub" data-i18n="sec_readout_sub">選択中の寸法の評価</p>
+        <div class="readout" id="readout" style="border-top:0;padding-top:0;margin-top:4px"></div>
+        <div id="verdictWrap"></div>
+      </div>
+    </div>
+    <div class="subpanel gauge-block">
+      <h2 data-i18n="sec_gauge">勾配チャート</h2>
+      <p class="h2sub" data-i18n="sec_gauge_sub">階段・梯子・傾斜路の勾配における位置（青線＝現在の設計）</p>
+      <div style="overflow-x:auto"><svg id="gaugeSvg" viewBox="0 0 1252 470" role="img" aria-label="勾配チャート" style="min-width:740px"><!-- Generator: Adobe Illustrator 30.5.1, SVG Export Plug-In . SVG Version: 2.1.4 Build 3)  -->
+  <defs>
+    <style>
+      .st0, .st1, .st2 {
+        fill: #ed1f24;
+      }
+
+      .st0, .st3, .st4, .st5, .st6, .st7, .st8, .st9, .st10, .st11, .st2, .st12, .st13, .st14, .st15, .st16, .st17 {
+        isolation: isolate;
+      }
+
+      .st0, .st6, .st8, .st10, .st18 {
+        font-size: 13px;
+      }
+
+      .st3, .st19, .st4, .st5, .st20, .st21, .st22, .st9, .st23 {
+        fill: none;
+      }
+
+      .st3, .st4 {
+        stroke-dasharray: 6 4;
+      }
+
+      .st3, .st4, .st9 {
+        opacity: .7;
+      }
+
+      .st3, .st20 {
+        stroke: #ed1f24;
+      }
+
+      .st24 {
+        stroke-width: 1.4px;
+      }
+
+      .st24, .st19, .st9 {
+        stroke: #ff9d00;
+      }
+
+      .st24, .st25 {
+        fill: #f4f3ef;
+      }
+
+      .st4, .st23 {
+        stroke: #6b655a;
+      }
+
+      .st5 {
+        stroke: #4ac241;
+      }
+
+      .st5, .st22, .st11 {
+        opacity: .5;
+      }
+
+      .st6, .st7, .st8, .st18, .st12, .st13, .st14, .st26, .st17 {
+        font-family: KozGoPr6N-Regular-90ms-RKSJ-H, 'Kozuka Gothic Pr6N';
+      }
+
+      .st6, .st7, .st10, .st12, .st13, .st14, .st17 {
+        fill: #1c1a17;
+      }
+
+      .st21 {
+        stroke: #c3bbaa;
+      }
+
+      .st7 {
+        font-size: 12.7px;
+      }
+
+      .st22 {
+        stroke: #1db212;
+      }
+
+      .st8, .st18, .st16 {
+        fill: #ff9d00;
+      }
+
+      .st27, .st11, .st2, .st15, .st16 {
+        font-family: ArialMT, Arial;
+      }
+
+      .st23 {
+        stroke-width: 1.2px;
+      }
+
+      .st11 {
+        fill: #1db212;
+      }
+
+      .st11, .st2, .st15, .st16 {
+        font-size: 12px;
+      }
+
+      .st28, .st15 {
+        fill: #6b655a;
+      }
+
+      .st12 {
+        font-size: 13.1px;
+      }
+
+      .st13 {
+        font-size: 13.4px;
+      }
+
+      .st14 {
+        font-size: 12.1px;
+      }
+
+      .st29 {
+        fill: #efe9dd;
+      }
+
+      .st29, .st30, .st31 {
+        stroke: #b3ab9a;
+      }
+
+      .st30 {
+        fill: #d7cdba;
+      }
+
+      .st31 {
+        fill: #c7bca5;
+      }
+
+      .st17 {
+        font-size: 12.5px;
+      }
+    </style>
+  </defs>
+  <rect id="bg" class="st25" width="1252" height="470"/>
+  <g id="frame">
+    <line class="st21" x1="46" y1="38" x2="1244" y2="38"/>
+    <line class="st21" x1="438" y1="430" x2="1244" y2="430"/>
+    <line class="st23" x1="46" y1="430" x2="438" y2="430"/>
+  </g>
+  <g id="fan-arc">
+    <path class="st23" d="M438,430c0-216.5-175.5-392-392-392"/>
+    <line class="st23" x1="46" y1="430" x2="46" y2="38"/>
+  </g>
+  <g id="scale">
+    <line class="st19" x1="46" y1="430" x2="147.5" y2="51.4"/>
+    <text class="st16" transform="translate(127.2 61.7)"><tspan x="0" y="0">75°</tspan></text>
+    <line class="st20" x1="46" y1="430" x2="259.5" y2="101.2"/>
+    <text class="st2" transform="translate(237.1 109.8)"><tspan x="0" y="0">57°</tspan></text>
+    <line class="st19" x1="46" y1="430" x2="323.2" y2="152.8"/>
+    <text class="st16" transform="translate(300.1 158.4)"><tspan x="0" y="0">45°</tspan></text>
+    <line class="st21" x1="46" y1="430" x2="374.8" y2="216.5"/>
+    <text class="st15" transform="translate(353.4 221.4)"><tspan x="0" y="0">33°</tspan></text>
+    <line class="st22" x1="46" y1="430" x2="385.5" y2="234"/>
+    <text class="st11" transform="translate(366.9 236.9)"><tspan x="0" y="0">30°</tspan></text>
+    <line class="st21" x1="46" y1="430" x2="395.3" y2="252"/>
+    <text class="st15" transform="translate(380.7 268.8)"><tspan x="0" y="0">27°</tspan></text>
+    <line class="st19" x1="46" y1="430" x2="414.4" y2="295.9"/>
+    <text class="st16" transform="translate(393.2 297.6)"><tspan x="0" y="0">20°</tspan></text>
+    <line class="st21" x1="46" y1="430" x2="424.6" y2="328.5"/>
+    <text class="st15" transform="translate(405 330.4)"><tspan x="0" y="0">15°</tspan></text>
+    <line class="st21" x1="46" y1="430" x2="435" y2="381.5"/>
+    <text class="st15" transform="translate(410.6 381.6)"><tspan x="0" y="0">7.1°</tspan></text>
+    <line class="st21" x1="46" y1="430" x2="436.7" y2="397.9"/>
+    <text class="st15" transform="translate(404 399.7)"><tspan x="0" y="0">4.7°</tspan></text>
+    <text class="st15" transform="translate(50 35)"><tspan x="0" y="0">90°</tspan></text>
+  </g>
+  <g id="limit-lines">
+    <line class="st9" x1="147.5" y1="52" x2="972" y2="52"/>
+    <line class="st3" x1="260.1" y1="101.6" x2="972" y2="101.6"/>
+    <line class="st9" x1="323.2" y1="152.8" x2="972" y2="152.8"/>
+    <line class="st4" x1="374.8" y1="216.2" x2="972" y2="216.2"/>
+    <line class="st4" x1="396.6" y1="252" x2="972" y2="252"/>
+    <line class="st9" x1="414.4" y1="296" x2="967.6" y2="296"/>
+    <line class="st4" x1="435" y1="381.3" x2="972" y2="381.3"/>
+    <line class="st4" x1="436.6" y1="397.5" x2="972" y2="397.5"/>
+    <line class="st5" x1="385.5" y1="234" x2="972" y2="234"/>
+  </g>
+  <g id="range-boxes">
+    <g>
+      <rect class="st29" x="470" y="39.6" width="150" height="111" rx="10" ry="10"/><rect class="st30" x="470" y="155.2" width="150" height="138" rx="10" ry="10"/><rect class="st29" x="470" y="297.6" width="150" height="130.5" rx="10" ry="10"/>
+      <text class="st7" transform="translate(511.3 100.3) scale(1 1)" data-i18n="g_ladder_range"><tspan x="0" y="0">梯子の範囲</tspan></text>
+    </g>
+    <g>
+      
+      <text class="st13" transform="translate(512.5 227.8) scale(1 1)" data-i18n="g_stair_range"><tspan x="0" y="0">階段の範囲</tspan></text>
+    </g>
+    <g>
+      
+      <text class="st6" transform="translate(500.7 370)" data-i18n="g_ramp_range"><tspan x="0" y="0">スロープの範囲</tspan></text>
+    </g>
+  </g>
+  <g id="type-boxes">
+    <g>
+      <rect class="st29" x="625.3" y="53.5" width="95.4" height="97.1" rx="16" ry="16"/>
+      <text class="st14" transform="translate(653.5 105.4) scale(1.1 1)" data-i18n="g_ladder_step"><tspan x="0" y="0">梯子段</tspan></text>
+    </g>
+    <g>
+      <rect class="st30" x="626.6" y="154.6" width="94.1" height="96" rx="16" ry="16"/>
+      <text class="st6" transform="translate(649.4 206.1)" data-i18n="g_interior"><tspan x="0" y="0">内部階段</tspan></text>
+    </g>
+    <g>
+      <rect class="st31" x="726.9" y="235.9" width="80.8" height="58" rx="16" ry="16"/>
+      <text class="st6" transform="translate(741.3 268.5)" data-i18n="g_exterior"><tspan x="0" y="0">外部階段</tspan></text>
+    </g>
+    <g>
+      <rect class="st29" x="726.9" y="297.6" width="80.8" height="130.4" rx="16" ry="16"/>
+      <text class="st12" transform="translate(729.4 366.4)" data-i18n="g_ext_ramp"><tspan x="0" y="0">外部スロープ</tspan></text>
+    </g>
+    <g>
+      <rect class="st29" x="626.6" y="383" width="92.3" height="44.3" rx="12" ry="12"/>
+      <text class="st17" transform="translate(634.9 408.6) scale(1 1)" data-i18n="g_int_ramp"><tspan x="0" y="0">内部スロープ</tspan></text>
+    </g>
+  </g>
+  <g id="labels">
+    <circle class="st24" cx="972" cy="52" r="5"/>
+    <text class="st18" transform="translate(992 56)" data-i18n="g_lim_ladder"><tspan x="0" y="0">梯子段の限界勾配</tspan></text>
+    <circle class="st1" cx="972" cy="101.6" r="5"/>
+    <text class="st0" transform="translate(992 105.6)" data-i18n="g_code_steepest"><tspan class="st26" x="0" y="0">基準法屋内</tspan><tspan class="st27" x="65" y="0">(</tspan><tspan class="st26" x="69.3" y="0">住宅</tspan><tspan class="st27" x="95.3" y="0">)</tspan><tspan class="st26" x="99.7" y="0">最急階段</tspan><tspan class="st27" x="151.7" y="0" xml:space="preserve"> (56.9°)</tspan></text>
+    <circle class="st24" cx="972" cy="152.8" r="5"/>
+    <text class="st18" transform="translate(992 152.8)" data-i18n="g_lim_stair"><tspan x="0" y="0">階段の限界勾配</tspan></text>
+    <circle class="st28" cx="972" cy="216.4" r="5"/>
+    <text class="st10" transform="translate(992 221.4)" data-i18n="g_opt_interior"><tspan class="st26" x="0" y="0">内部階段の最適勾配範囲</tspan><tspan class="st27" x="143" y="0" xml:space="preserve"> (33</tspan><tspan class="st26" x="165.4" y="0">〜</tspan><tspan class="st27" x="178.4" y="0">30°)</tspan></text>
+    <circle class="st28" cx="972" cy="252" r="5"/>
+    <text class="st10" transform="translate(991.2 255.4)" data-i18n="g_footbridge"><tspan class="st26" x="0" y="0">歩道橋階段</tspan><tspan class="st27" x="65" y="0" xml:space="preserve"> (1/2)</tspan></text>
+    <circle class="st24" cx="972" cy="296.4" r="5"/>
+    <text class="st8" transform="translate(992 301.4)" data-i18n="g_lim_ramp"><tspan x="0" y="0">スロープの限界勾配</tspan></text>
+    <circle class="st28" cx="972" cy="381.3" r="5"/>
+    <text class="st10" transform="translate(992.2 386.1)" data-i18n="g_code_ramp"><tspan class="st26" x="0" y="0">基準法屋内最急スロープ</tspan><tspan class="st27" x="143" y="0" xml:space="preserve"> (1/8)</tspan></text>
+    <circle class="st28" cx="972" cy="397.5" r="5"/>
+    <text class="st10" transform="translate(992 402.5)" data-i18n="g_access_ramp"><tspan class="st26" x="0" y="0">身障者スロープ</tspan><tspan class="st27" x="91" y="0" xml:space="preserve"> (1/12)</tspan></text>
+  </g>
+<g id="gaugeDynamic"></g></svg></div>
+    <div class="legend">
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:1.4px solid var(--graphite);background:var(--paper)"></span><span data-i18n="lg_limit">○ 限界勾配</span></span>
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--graphite)"></span><span data-i18n="lg_std">● 基準・標準値</span></span>
+      <span><i style="background:var(--teal);width:16px;height:3px;border-radius:0"></i><span data-i18n="lg_cur">現在の設計</span></span>
+    </div>
+    </div>
+  </section>
+
+  <!-- 候補テーブル -->
+  <section class="panel card options" id="optionsSection">
+    <h2><span data-i18n="sec_table">各段の寸法候補</span> <span class="en" data-i18n="sec_table_tap">· 行をタップで反映</span></h2>
+    <p class="h2sub" data-i18n="sec_table_sub">行を選ぶと断面図と勾配チャートに反映されます</p>
+    <div class="tablescroll">
+      <table id="optTable">
+        <thead><tr>
+          <th class="pickcol"></th>
+          <th data-i18n="th_n">段数 n</th>
+          <th data-i18n="th_s">蹴上 S</th>
+          <th data-i18n="th_a">踏面 A</th>
+          <th data-i18n="th_theta">角度 θ</th>
+          <th data-i18n="th_2sa">2S+A</th>
+          <th data-i18n="th_run">必要水平長</th>
+          <th style="text-align:left" data-i18n="th_verdict">判定</th>
+        </tr></thead>
+        <tbody id="optBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 実例 -->
+  <section class="options" style="margin-bottom:0">
+    <div class="ex-head">
+      <div>
+        <h2 style="font-size:15px;font-weight:700;margin:0 0 2px"><span data-i18n="sec_examples">実例との比較</span> <span class="more-soon" data-i18n="more_soon">（順次追加予定）</span></h2>
+        <p class="h2sub" style="margin:0;color:var(--graphite);font-size:12px" data-i18n="sec_examples_sub">現在の角度に近い実例を強調表示</p>
+      </div>
+      <div style="font-size:11px;color:var(--graphite)" data-i18n="examples_note">角度は書籍の図からの概算値です</div>
+    </div>
+    <div class="ex-grid" id="exGrid"></div>
+  </section>
+
+  <!-- 計算根拠 -->
+
+  <p class="sitefoot" data-i18n-html="footer">すべてブラウザ内で動作します（1ファイル・ビルド不要）。公開方法：GitHub リポジトリの直下に <code>index.html</code> を置き、Settings → Pages → ブランチ <code>main</code> / root を選択。</p>
+
+</div>
+
+<script>
+/* ---------- i18n ---------- */
+const I18N = {
+ ja:{
+  brand:"KAIDAN STUDIO · 階段スタジオ", h1:"階段をつくる",
+  h1sub:"階段を構成する基本寸法から、最適な蹴上げ・踏面を試算する",
+  formulas_summary:"計算根拠と数式",
+  f_basic:"<b>設計の基本。</b>階高（総上り高）を段数で割って蹴上げ S を求め、<b>2S+A = 610–650mm</b> に収まり <b>S ≤ 230mm</b>（基準法）かつ用途別の最適勾配に近い候補を選びます。身長や脚の角度は入力しません。",
+  f_origin:"<b>（参考）寸法の由来。</b>この快適域は、平均的な脚の長さ L1・L2（身長172cmで L1=419mm, L2=477mm）から下図のように導かれます。",
+  eq1:"L1 = 419/1720 × 身長　／　L2 = 477/1720 × 身長",
+  eq2:"A（踏面）= L2·cos β − L1·sin α<br>S（蹴上）= (L1 + L2) − (L1·cos α + L2·sin β)",
+  f_example:"身長172cm・α=15°・β=40° のとき A=257mm, S=185mm となります。",
+  f_comfort:"<b>歩行の快適性。</b>「蹴上げ2つ＋踏面1つ」が歩幅に等しいと歩きやすく、実務ではその合計を 610–650mm に収め、蹴上げ S は 230mm 以下（基準法）とします。",
+  eq3:"2S + A = 610–650 mm　（蹴上げ2つ＋踏面1つ ＝ 歩幅）",
+  f_angle:"<b>角度と勾配チャート。</b>θ = arctan(S / A)。基準線：住宅の法定最急 56.9°（S=230/A=150）、内部階段の最適 30–33°、歩道橋階段 1/2（26.6°）、屋内最急スロープ 1/8（7.1°）、身障者スロープ 1/12（4.8°）。",
+  f_byuse:"<b>用途別の最適勾配。</b>内部階段は 30–33°（蹴上げ高め）、外部階段は 20–30°（蹴上げを低く・踏面を深く）を最適とし、推奨蹴上げ・採点・チャートのハイライト・実例の並びを用途に応じて切り替えます。",
+  f_code:"<b>基準法フラグ（住宅）。</b>蹴上 S ≤ 230mm、踏面 A ≥ 150mm。建物用途により制限は異なります。本ツールは住宅を前提としています。",
+  f_src:"実例の角度は概算で読み取った参考値です。本ツールは設計の補助であり、法適合性の判断や構造設計者によるレビューの代わりにはなりません。",
+  use_label:"用途", btn_interior:"内部階段", btn_exterior:"外部階段",
+  method_label:"入力方法", btn_ideal:"快適優先", btn_fit:"寸法に合わせる", btn_verify:"S・A を検証",
+  rise_label:"総上り高", rise_hint:"床〜床", run_label:"水平距離", run_hint:"使える奥行き",
+  riser_label:"蹴上 S", riser_hint:"riser", tread_label:"踏面 A", tread_hint:"tread",
+  sec_section:"断面図", sec_section_sub:"選択した寸法の階段断面",
+  sec_readout:"数値と判定", sec_readout_sub:"選択中の寸法の評価",
+  sec_gauge:"勾配チャート", sec_gauge_sub:"階段・梯子・傾斜路の勾配における位置（青線＝現在の設計）",
+  sec_table:"各段の寸法候補", sec_table_tap:"· 行をタップで反映",
+  sec_table_sub:"行を選ぶと断面図と勾配チャートに反映されます",
+  sec_examples:"実例との比較", sec_examples_sub:"現在の角度に近い実例を強調表示",
+  more_soon:"（順次追加予定）", examples_note:"角度は書籍の図からの概算値です",
+  th_n:"段数 n", th_s:"蹴上 S", th_a:"踏面 A", th_theta:"角度 θ", th_2sa:"2S+A", th_run:"必要水平長", th_verdict:"判定",
+  v_ladder:"梯子", v_over:"基準法超過", v_opt:"最適", v_steep:"急勾配", v_steepish:"やや急", v_gentlish:"ややゆるい", v_gentle:"緩勾配", v_ramp:"スロープ",
+  over_suffix:"&nbsp;— 基準法（住宅）超過", rec_tag:"おすすめ",
+  r_riser:"蹴上 S", r_tread:"踏面 A", r_angle:"角度 θ", r_steps:"段数", r_2sa:"2S+A", r_rec:"推奨 S",
+  r_input:"入力寸法", r_unit_step:"段 / 踏面", opt_grad:"の最適勾配",
+  note_ideal:"<b>快適優先。</b>踏面 A は用途の最適角度（内部 30–33°／外部 20–30°）に近づけ、<b>10mm 刻み</b>に丸めます（2S+A は 610–650mm の範囲に収めます）。水平距離は無視し、各候補に必要な奥行きを「必要水平長」列に表示します。",
+  note_fit:"<b>寸法に合わせる。</b>踏面 A は「水平距離 ÷ 踏面数」を <b>5mm 刻み</b>に丸めます。実際に必要な奥行きは各候補の「必要水平長」列に表示します（入力した水平距離と少しずれることがあります）。",
+  note_verify:"<b>S・A を検証。</b>蹴上げ S と踏面 A を直接入力し、角度・2S+A・用途別判定を評価します（候補表は出ません）。",
+  ex_use_match:"　— 用途一致", ex_vs:"あなたと", cmp_you:"あなたの設計", cmp_ex:"実例", cmp_approx:"仮",
+  empty_main:"範囲内に成立する候補がありません。", empty_fit:"水平距離を伸ばすか、上り高を見直してください。", empty_other:"上り高を見直してください。",
+  g_ladder_range:"梯子の範囲", g_stair_range:"階段の範囲", g_ramp_range:"スロープの範囲",
+  g_interior:"内部階段", g_exterior:"外部階段", g_ladder_step:"梯子段", g_ext_ramp:"外部スロープ", g_int_ramp:"内部スロープ",
+  g_lim_ladder:"梯子段の限界勾配", g_code_steepest:"基準法屋内(住宅)最急階段 (56.9°)", g_lim_stair:"階段の限界勾配",
+  g_opt_interior:"内部階段の最適勾配範囲 (33〜30°)", g_footbridge:"歩道橋階段 (1/2)", g_lim_ramp:"スロープの限界勾配",
+  g_code_ramp:"基準法屋内最急スロープ (1/8)", g_access_ramp:"身障者スロープ (1/12)",
+  fig1_ttl:"身体寸法から最適寸法へ",
+  fig1_cap:"脚の2区間 L1・L2 と角度 α・β から踏面 A と蹴上げ S が決まる。<br>A = L2·cosβ − L1·sinα ／ S = (L1+L2) − (L1·cosα + L2·sinβ)",
+  fig2_ttl:"蹴上げ・踏面と人体動作", fig_flat:"平地", fig_stair:"階段", fig_ladder:"梯子",
+  fig2_cap:"平地は歩幅 N、階段は蹴上げ S と踏面 A、梯子は間隔 S。いずれも 2S + A = N の関係にある。",
+  lg_limit:"○ 限界勾配", lg_std:"● 基準・標準値", lg_cur:"現在の設計",
+  footer:"すべてブラウザ内で動作します（1ファイル・ビルド不要）。公開方法：GitHub リポジトリの直下に <code>index.html</code> を置き、Settings → Pages → ブランチ <code>main</code> / root を選択。"
+ },
+ en:{
+  brand:"KAIDAN STUDIO · Stair Studio", h1:"Design a Stair",
+  h1sub:"Estimate the optimal riser and tread from basic stair dimensions",
+  formulas_summary:"Basis & formulas",
+  f_basic:"<b>The basics.</b> Divide the floor-to-floor rise by the number of steps to get riser S, then choose candidates that keep <b>2S+A = 610–650mm</b> and <b>S ≤ 230mm</b> (Building Code) while staying near the optimal gradient for the use. No body height or leg angle is entered.",
+  f_origin:"<b>(Reference) Where the numbers come from.</b> This comfort range derives from average leg segments L1·L2 (at height 172cm, L1=419mm, L2=477mm), as shown below.",
+  eq1:"L1 = 419/1720 × height　／　L2 = 477/1720 × height",
+  eq2:"A (tread) = L2·cos β − L1·sin α<br>S (riser) = (L1 + L2) − (L1·cos α + L2·sin β)",
+  f_example:"At height 172cm, α=15°, β=40°: A=257mm, S=185mm.",
+  f_comfort:"<b>Walking comfort.</b> A stair feels easy when “two risers + one tread” equals the stride. In practice that sum is kept to 610–650mm and riser S to 230mm or less (Building Code).",
+  eq3:"2S + A = 610–650 mm　(two risers + one tread = stride)",
+  f_angle:"<b>Angle and the gradient chart.</b> θ = arctan(S / A). Reference lines: residential legal max 56.9° (S=230/A=150), interior-stair optimum 30–33°, footbridge stair 1/2 (26.6°), indoor steepest ramp 1/8 (7.1°), accessible ramp 1/12 (4.8°).",
+  f_byuse:"<b>Optimum by use.</b> Interior stairs are optimal at 30–33° (higher risers); exterior stairs at 20–30° (lower risers, deeper treads). The recommended riser, scoring, chart highlight and example order all switch with the use.",
+  f_code:"<b>Building Code flag (residential).</b> Riser S ≤ 230mm, tread A ≥ 150mm. Limits differ by building use; this tool assumes residential.",
+  f_src:"Example angles are approximate reference values. This tool is a design aid and does not replace code-compliance judgement or review by a structural engineer.",
+  use_label:"Use", btn_interior:"Interior", btn_exterior:"Exterior",
+  method_label:"Input mode", btn_ideal:"Comfort-first", btn_fit:"Fit to space", btn_verify:"Verify S・A",
+  rise_label:"Total rise", rise_hint:"floor to floor", run_label:"Run", run_hint:"available depth",
+  riser_label:"Riser S", riser_hint:"riser", tread_label:"Tread A", tread_hint:"tread",
+  sec_section:"Section", sec_section_sub:"Stair section for the selected dimensions",
+  sec_readout:"Values & verdict", sec_readout_sub:"Evaluation of the selected dimensions",
+  sec_gauge:"Gradient chart", sec_gauge_sub:"Position among stair / ladder / ramp gradients (blue = current design)",
+  sec_table:"Dimension candidates", sec_table_tap:"· tap a row to apply",
+  sec_table_sub:"Selecting a row updates the section and chart",
+  sec_examples:"Compare with real examples", sec_examples_sub:"Examples near your angle are highlighted",
+  more_soon:"(more coming soon)", examples_note:"Angles are approximate, read from the book's figures",
+  th_n:"Steps n", th_s:"Riser S", th_a:"Tread A", th_theta:"Angle θ", th_2sa:"2S+A", th_run:"Run needed", th_verdict:"Verdict",
+  v_ladder:"Ladder", v_over:"Over code", v_opt:"Optimal", v_steep:"Steep", v_steepish:"A bit steep", v_gentlish:"A bit gentle", v_gentle:"Gentle", v_ramp:"Ramp",
+  over_suffix:"&nbsp;— exceeds residential code", rec_tag:"Recommended",
+  r_riser:"Riser S", r_tread:"Tread A", r_angle:"Angle θ", r_steps:"Steps", r_2sa:"2S+A", r_rec:"Rec. S",
+  r_input:"input dims", r_unit_step:"steps / treads", opt_grad:" optimum gradient",
+  note_ideal:"<b>Comfort-first.</b> Tread A is moved toward the optimal angle for the use (interior 30–33° / exterior 20–30°) and rounded to <b>10mm</b> (keeping 2S+A within 610–650mm). The run is ignored; the depth each candidate needs is shown in the “Run needed” column.",
+  note_fit:"<b>Fit to space.</b> Tread A is “run ÷ treads”, rounded to <b>5mm</b>. The depth actually needed is shown per candidate in the “Run needed” column (it may differ slightly from the run you entered).",
+  note_verify:"<b>Verify S・A.</b> Enter riser S and tread A directly to evaluate angle, 2S+A and the use-based verdict (no candidate table).",
+  ex_use_match:"　— same use", ex_vs:"vs you", cmp_you:"Your design", cmp_ex:"Example", cmp_approx:"approx",
+  empty_main:"No valid candidate in range.", empty_fit:"Increase the run or revise the rise.", empty_other:"Revise the rise.",
+  g_ladder_range:"Ladder range", g_stair_range:"Stair range", g_ramp_range:"Ramp range",
+  g_interior:"Interior", g_exterior:"Exterior", g_ladder_step:"Ladder", g_ext_ramp:"Ext. ramp", g_int_ramp:"Int. ramp",
+  g_lim_ladder:"Ladder limit", g_code_steepest:"Code max residential stair (56.9°)", g_lim_stair:"Stair limit",
+  g_opt_interior:"Interior optimum 33–30°", g_footbridge:"Footbridge stair (1/2)", g_lim_ramp:"Ramp limit",
+  g_code_ramp:"Code max indoor ramp (1/8)", g_access_ramp:"Accessible ramp (1/12)",
+  fig1_ttl:"From body size to optimal dimensions",
+  fig1_cap:"Tread A and riser S follow from leg segments L1·L2 and angles α·β.<br>A = L2·cosβ − L1·sinα ／ S = (L1+L2) − (L1·cosα + L2·sinβ)",
+  fig2_ttl:"Riser, tread and body motion", fig_flat:"Level", fig_stair:"Stair", fig_ladder:"Ladder",
+  fig2_cap:"On the level, stride N; on a stair, riser S and tread A; on a ladder, spacing S. All satisfy 2S + A = N.",
+  lg_limit:"○ Limit gradient", lg_std:"● Code / standard", lg_cur:"Current design",
+  footer:"Runs entirely in the browser (single file, no build). To publish: put <code>index.html</code> at the repo root, then Settings → Pages → branch <code>main</code> / root."
+ }
+};
+let LANG="ja"; try{ LANG = localStorage.getItem("kaidan_lang") || "ja"; }catch(e){}
+function t(k){ var d=I18N[LANG]||I18N.ja; return (d[k]!=null)?d[k]:(I18N.ja[k]!=null?I18N.ja[k]:k); }
+function applyLang(){
+  document.documentElement.lang = LANG;
+  var a=document.querySelectorAll("[data-i18n]"); for(var i=0;i<a.length;i++){ var k=a[i].getAttribute("data-i18n"); var s=t(k); if(s!=null) a[i].textContent=s; }
+  var b=document.querySelectorAll("[data-i18n-html]"); for(var j=0;j<b.length;j++){ var k2=b[j].getAttribute("data-i18n-html"); var s2=t(k2); if(s2!=null) b[j].innerHTML=s2; }
+  var c=document.querySelectorAll(".langbtn"); for(var m=0;m<c.length;m++){ c[m].setAttribute("aria-pressed", c[m].getAttribute("data-lang")===LANG); }
+  if(typeof refreshModeNote==="function") refreshModeNote();
+  if(typeof renderAll==="function") renderAll();
+}
+function setLang(l){ LANG=l; try{ localStorage.setItem("kaidan_lang", l); }catch(e){} applyLang(); }
+function useLabel(prof){ return t(prof.key==="exterior" ? "btn_exterior" : "btn_interior"); }
+/* ---------- /i18n ---------- */
+
+"use strict";
+const d2r = d => d*Math.PI/180, deg = r => r*180/Math.PI;
+const $ = id => document.getElementById(id);
+
+const STRIDE_LO = 610, STRIDE_HI = 650, STRIDE_MID = 630;
+const LEGAL_RISER = 230, LEGAL_TREAD = 150;
+const THRESHOLDS = [
+  {a:75.0, label:"梯子段の限界", color:"var(--ink)"},
+  {a:56.9, label:"基準法 最急階段", color:"var(--red)"},
+  {a:33.0, label:"内部階段 最適", color:"var(--green)"},
+  {a:30.0, label:"", color:"var(--green)"},
+  {a:26.57,label:"歩道橋階段 1/2", color:"var(--graphite)"},
+  {a:7.13, label:"屋内最急スロープ 1/8", color:"var(--ramp)"},
+  {a:4.76, label:"身障者スロープ 1/12", color:"var(--ramp)"}
+];
+const EXAMPLES = [
+  {name:"日本橋セントラルスクエア", en:"Nihonbashi Central Square", kind:"内部階段", ang:30, p:""},
+  {name:"明星大学 日野キャンパス 29号館", en:"Meisei Univ. Hino, Bldg.29", kind:"内部階段", ang:31, p:""},
+  {name:"鞍馬寺 参道", en:"Kurama-dera approach", kind:"外部階段", ang:22, p:""},
+  {name:"貴船神社 参道", en:"Kifune Shrine approach", kind:"外部階段", ang:26, p:""}
+];
+
+let mode = "ideal";
+let useMode = "interior";
+let selectedN = null;
+let options = [];
+
+// 用途プロファイル：内部=急め(30–33°)、外部=ゆるめ(20–30°)
+function profile(){
+  if(useMode==="exterior") return {key:"exterior", label:"外部階段", optLo:20, optHi:30};
+  return                          {key:"interior", label:"内部階段", optLo:30, optHi:33};
+}
+// 推奨蹴上げ：最適角度帯の中央で 2S+A=630 を満たす蹴上げ S
+function idealRiser(prof){
+  const m=(prof.optLo+prof.optHi)/2, t=Math.tan(d2r(m));
+  return STRIDE_MID*t/(1+2*t);
+}
+
+function classify(theta, S, A, prof){
+  if(theta > 75)                                     return {label:t("v_ladder"), color:"var(--ink)", illegal:true};
+  if(theta > 56.9 || S>LEGAL_RISER || A<LEGAL_TREAD) return {label:t("v_over"), color:"var(--red)", illegal:true};
+  if(theta >= prof.optLo && theta <= prof.optHi)     return {label:t("v_opt"), color:"var(--green)", illegal:false};
+  if(theta > prof.optHi)                             return {label: theta>45?t("v_steep"):t("v_steepish"), color:"var(--amber)", illegal:false};
+  if(theta >= prof.optLo-6)                          return {label:t("v_gentlish"), color:"var(--green)", illegal:false};
+  if(theta >= 7.13)                                  return {label:t("v_gentle"), color:"var(--ramp)", illegal:false};
+  return                                                    {label:t("v_ramp"), color:"var(--ramp)", illegal:false};
+}
+
+function score(S, A, theta, prof){
+  let s = 0;
+  const angCost = theta<prof.optLo ? (prof.optLo-theta) : theta>prof.optHi ? (theta-prof.optHi) : 0;
+  s += angCost*2.2;
+  const N = 2*S+A;                                   // 2S+A を 610–650 に収める
+  const nCost = N<STRIDE_LO ? (STRIDE_LO-N) : N>STRIDE_HI ? (N-STRIDE_HI) : 0;
+  s += nCost*0.12;
+  s += Math.abs(S - idealRiser(prof))*0.10;
+  if(S>LEGAL_RISER) s += 90;                         // S>230 は基準法超過
+  if(A<LEGAL_TREAD) s += 60;
+  if(theta>56.9) s += 80;
+  return s;
+}
+
+function buildOptions(){
+  const prof = profile();
+  if(mode==="verify"){
+    const S = numVal("riserIn"), A = numVal("treadIn");
+    if(S<=0 || A<=0) return [];
+    const theta = deg(Math.atan2(S,A));
+    return [{n:null, treads:3, S, A, theta, N:2*S+A, runNeeded:null, cls:classify(theta,S,A,prof), rec:true, score:0}];
+  }
+  const rise = numVal("rise"), run = numVal("run");
+  const out = [];
+  for(let n=2; n<=60; n++){
+    const S = rise/n;
+    if(S < 110 || S > 235) continue;
+    const treads = n-1;
+    let A;
+    if(mode==="fit"){
+      if(run<=0) continue;
+      A = Math.round((run/treads)/5)*5;          // 5mm 刻み
+    }else{
+      // 用途の最適角度を狙い、踏面 A は 10mm 単位に丸める（2S+A は 610–650 内）
+      const mid = (prof.optLo+prof.optHi)/2;
+      const Aideal = S/Math.tan(d2r(mid));
+      const aLo = STRIDE_LO-2*S, aHi = STRIDE_HI-2*S;
+      const target = Math.min(Math.max(Aideal, aLo), aHi);
+      A = Math.round(target/10)*10;            // 10mm 刻み
+      if(A < aLo) A = Math.ceil(aLo/10)*10;    // 範囲内の10刻みに収める
+      if(A > aHi) A = Math.floor(aHi/10)*10;
+    }
+    if(A < 120 || A > 460) continue;
+    const theta = deg(Math.atan2(S,A));
+    const runNeeded = treads*A;
+    const cls = classify(theta,S,A,prof);
+    out.push({n, treads, S, A, theta, N:2*S+A, runNeeded, cls, score:score(S,A,theta,prof)});
+  }
+  if(out.length){
+    const best = Math.min(...out.map(o=>o.score));
+    out.forEach(o=> o.rec = (o.score===best));
+  }
+  return out;
+}
+
+function selected(){ return options.find(o=>o.n===selectedN) || options.find(o=>o.rec) || options[0]; }
+
+function renderTable(){
+  const body = $("optBody");
+  body.innerHTML = "";
+  if(!options.length){
+    body.innerHTML = `<tr><td colspan="8" class="empty">${t("empty_main")}${mode==="fit"?t("empty_fit"):t("empty_other")}</td></tr>`;
+    return;
+  }
+  const sel = selected();
+  options.forEach(o=>{
+    const tr = document.createElement("tr");
+    tr.setAttribute("aria-selected", o.n===sel.n);
+    tr.innerHTML = `
+      <td class="pickcol"><span class="pickdot"></span></td>
+      <td>${o.n}${o.rec?'<span class="rec-tag">'+t('rec_tag')+'</span>':''}</td>
+      <td style="${o.S>LEGAL_RISER?'color:var(--red);font-weight:600':''}">${Math.round(o.S)} mm</td>
+      <td style="${o.A<LEGAL_TREAD?'color:var(--red);font-weight:600':''}">${Math.round(o.A)} mm</td>
+      <td style="${o.theta>56.9?'color:var(--red);font-weight:600':((o.theta>=45||o.theta<=20)?'color:var(--amber);font-weight:600':'')}">${o.theta.toFixed(1)}°</td>
+      <td style="color:${(o.N>=STRIDE_LO && o.N<=STRIDE_HI)?'var(--green)':'var(--red)'};font-weight:600">${Math.round(o.N)} mm</td>
+      <td>${(o.runNeeded/1000).toFixed(2)} m</td>
+      <td style="text-align:left"><span class="badge" style="color:${o.cls.color};border-color:${o.cls.color}">${o.cls.label}</span></td>`;
+    tr.addEventListener("click", ()=>{ selectedN=o.n; renderAll(); });
+    body.appendChild(tr);
+  });
+}
+
+function renderReadout(o){
+  const prof = profile();
+  const inRange = o.N>=STRIDE_LO && o.N<=STRIDE_HI;
+  $("readout").innerHTML = `
+    <div class="stat"><div class="k">${t("r_riser")}</div><div class="v" style="${o.S>LEGAL_RISER?'color:var(--red)':''}">${Math.round(o.S)}<small> mm</small></div></div>
+    <div class="stat"><div class="k">${t("r_tread")}</div><div class="v" style="${o.A<LEGAL_TREAD?'color:var(--red)':''}">${Math.round(o.A)}<small> mm</small></div></div>
+    <div class="stat"><div class="k">${t("r_angle")}</div><div class="v" style="${o.theta>56.9?'color:var(--red)':((o.theta>=45||o.theta<=20)?'color:var(--amber)':'')}">${o.theta.toFixed(1)}<small>°</small></div></div>
+    <div class="stat"><div class="k">${t("r_steps")}</div><div class="v">${o.n!=null?o.n:'—'}<small>${o.n!=null?(LANG==="ja"?` 段 / 踏面 ${o.treads}`:` steps / ${o.treads} treads`):' '+t("r_input")}</small></div></div>
+    <div class="stat"><div class="k">${t("r_2sa")}</div><div class="v" style="color:${inRange?'var(--green)':'var(--amber)'}">${Math.round(o.N)}<small> /610–650</small></div></div>
+    <div class="stat"><div class="k">${t("r_rec")} (${useLabel(prof)})</div><div class="v" style="color:var(--graphite)">${Math.round(idealRiser(prof))}<small> mm</small></div></div>`;
+  const v = o.cls;
+  $("verdictWrap").innerHTML =
+    `<div class="verdict" style="color:${v.color};border-color:${v.color}">
+       <span class="dot" style="background:${v.color}"></span>${v.label}${v.illegal?t('over_suffix'):''}
+     </div>
+     <div style="font-size:12px;color:var(--graphite);margin-top:8px">${useLabel(prof)}${t("opt_grad")}　${prof.optLo}–${prof.optHi}°</div>`;
+}
+
+function renderStair(o){
+  const svg = $("stairSvg");
+  const W=520,H=360, pad=46;
+  const nShow = Math.min(4, Math.max(2, o.treads));
+  const totalW = nShow*o.A, totalH = (nShow+1)*o.S;
+  const sx = (W-2*pad)/totalW, sy = (H-2*pad)/totalH;
+  const s = Math.min(sx, sy, 0.7);
+  const A=o.A*s, S=o.S*s;
+  const x0=pad, y0=H-pad;
+  let nos=[];
+  let x=x0, y=y0;
+  let path=`M ${x} ${y} `;
+  nos.push([x,y]);
+  for(let i=0;i<nShow;i++){
+    y -= S; path+=`L ${x} ${y} `;
+    nos.push([x,y]);
+    x += A; path+=`L ${x} ${y} `;
+    nos.push([x,y]);
+  }
+  const C="var(--ink)", T="var(--teal)", G="var(--graphite)";
+  let g=`<line x1="${pad-18}" y1="${y0}" x2="${x0}" y2="${y0}" stroke="${C}" stroke-width="1.4"/>`;
+  g+=`<path d="${path}" fill="none" stroke="${C}" stroke-width="1.8" stroke-linejoin="miter"/>`;
+  const last=nos[nos.length-1];
+  const base=nos[0];   // 床の角（最初の蹴上げの足元）— 段鼻を結ぶ線はここから立ち上がる
+  // 段鼻の点に小さなマーカー
+  for(let k=2;k<nos.length;k+=2){
+    g+=`<circle cx="${nos[k][0]}" cy="${nos[k][1]}" r="2.4" fill="${T}"/>`;
+  }
+  // 段鼻を通る勾配線（床の角 → 最上段の段鼻）
+  g+=`<line x1="${base[0]}" y1="${base[1]}" x2="${last[0]}" y2="${last[1]}" stroke="${T}" stroke-width="1.7" stroke-dasharray="7 4"/>`;
+  // 床の角での角度弧
+  const ax=base[0], ay=base[1], r=44;
+  const aEnd=Math.atan2(-(last[1]-ay),(last[0]-ax));
+  g+=`<path d="M ${ax+r} ${ay} A ${r} ${r} 0 0 0 ${ax+r*Math.cos(-aEnd)} ${ay+r*Math.sin(-aEnd)}" fill="none" stroke="${T}" stroke-width="1.2"/>`;
+  g+=`<text x="${ax+r+8}" y="${ay-9}" fill="${T}" font-family="var(--mono)" font-size="14" font-weight="600">θ ${o.theta.toFixed(1)}°</text>`;
+  const rx=x0-14;
+  g+=dimV(rx, y0, y0-S, `S ${Math.round(o.S)}`, C, G);
+  const t0=nos[1], t1=nos[2];
+  g+=dimH(t0[0], t1[0], t0[1]-12, `A ${Math.round(o.A)}`, C, G);
+  svg.innerHTML=g;
+}
+function dimV(x,y1,y2,label,C,G){
+  const tick=5;
+  return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${G}" stroke-width="1"/>
+    <line x1="${x-tick}" y1="${y1}" x2="${x+tick}" y2="${y1}" stroke="${G}" stroke-width="1"/>
+    <line x1="${x-tick}" y1="${y2}" x2="${x+tick}" y2="${y2}" stroke="${G}" stroke-width="1"/>
+    <text x="${x-9}" y="${(y1+y2)/2+4}" fill="${C}" font-family="var(--mono)" font-size="12" text-anchor="end">${label}</text>`;
+}
+function dimH(x1,x2,y,label,C,G){
+  const tick=5;
+  return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${G}" stroke-width="1"/>
+    <line x1="${x1}" y1="${y-tick}" x2="${x1}" y2="${y+tick}" stroke="${G}" stroke-width="1"/>
+    <line x1="${x2}" y1="${y-tick}" x2="${x2}" y2="${y+tick}" stroke="${G}" stroke-width="1"/>
+    <text x="${(x1+x2)/2}" y="${y-7}" fill="${C}" font-family="var(--mono)" font-size="12" text-anchor="middle">${label}</text>`;
+}
+
+function renderGauge(o){
+  const dyn=$("gaugeDynamic"); if(!dyn) return;
+  const ox=46, oy=430, R=392, xEnd=972;
+  const pt=(a,r)=>[ox+r*Math.cos(d2r(a)), oy-r*Math.sin(d2r(a))];
+  const yOf=a=>oy-R*Math.sin(d2r(a));
+  const T="var(--teal)", INK="var(--ink)", P="var(--paper)";
+  let g="";
+  // 用途の最適帯（背景の上に重ねる）
+  const prof=profile();
+  const wa=pt(prof.optLo,R), wb=pt(prof.optHi,R);
+  g+=`<path d="M ${ox} ${oy} L ${wa[0]} ${wa[1]} A ${R} ${R} 0 0 0 ${wb[0]} ${wb[1]} Z" fill="var(--green)" opacity=".16"/>`;
+  const mp=pt((prof.optLo+prof.optHi)/2, R*0.72);
+  g+=`<text x="${mp[0]}" y="${mp[1]}" fill="var(--green)" font-size="11.5" font-weight="700" text-anchor="middle" dominant-baseline="middle">${useLabel(prof)}${LANG==="ja"?"最適":" optimal"}</text>`;
+  g+=`<text x="${mp[0]}" y="${mp[1]+15}" fill="var(--green)" font-size="11" text-anchor="middle" dominant-baseline="middle">${prof.optLo}\u2013${prof.optHi}\u00b0</text>`;
+  // 現在の設計（針＋水平線）
+  const yN=yOf(o.theta), pN=pt(o.theta,R);
+  g+=`<line x1="${ox}" y1="${oy}" x2="${pN[0]}" y2="${pN[1]}" stroke="${T}" stroke-width="2.5"/>`;
+  g+=`<line x1="${pN[0]}" y1="${yN}" x2="${xEnd}" y2="${yN}" stroke="${T}" stroke-width="2" stroke-dasharray="2 3"/>`;
+  g+=`<circle cx="${ox}" cy="${oy}" r="4.5" fill="${T}"/>`;
+  g+=`<circle cx="${xEnd}" cy="${yN}" r="5" fill="${T}"/>`;
+  const tag=pt(o.theta, R*0.46);
+  g+=`<rect x="${tag[0]-30}" y="${tag[1]-13}" width="60" height="22" rx="3" fill="${INK}"/>`;
+  g+=`<text x="${tag[0]}" y="${tag[1]+1}" fill="${P}" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">${o.theta.toFixed(1)}\u00b0</text>`;
+  dyn.innerHTML=g;
+}
+
+function exSA(ex){
+  if(ex.S>0 && ex.A>0) return {S:ex.S, A:ex.A, approx:false};
+  const t=Math.tan(d2r(ex.ang));
+  const A=Math.round(STRIDE_MID/(1+2*t));     // 2S+A=630 から仮算出
+  return {S:Math.round(A*t), A, approx:true};
+}
+function cmpSVG(ex, o){
+  const OX=30, OY=166, FOOT=86, K=0.16, XRAY=268, XLAB=300, XMAX=256;
+  const refs=[[33,"33°"],[30,"30°"],[23,"23°"],[20,"20°"],[deg(Math.atan(1/12)),"1/12"]];
+  let g=`<line x1="${OX-8}" y1="${OY}" x2="${XRAY+2}" y2="${OY}" stroke="var(--hair)" stroke-width="1"/>`;
+  refs.forEach(([th,lab])=>{
+    const ye=OY-(XRAY-OX)*Math.tan(d2r(th));
+    g+=`<line x1="${OX}" y1="${OY}" x2="${XRAY}" y2="${ye.toFixed(1)}" stroke="#9A9384" stroke-width="1" stroke-dasharray="3 3"/>`;
+    g+=`<text x="${XLAB}" y="${(ye+4).toFixed(1)}" fill="var(--graphite)" font-size="11" text-anchor="end">${lab}</text>`;
+  });
+  const stair=(S,A,col,w)=>{
+    let pts=[[FOOT,OY]], x=FOOT, y=OY;
+    for(let i=0;i<8;i++){ if(i>=2 && x+A*K>XMAX) break; y-=S*K; pts.push([x,y]); x+=A*K; pts.push([x,y]); }
+    return `<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+  };
+  const e=exSA(ex);
+  g+=stair(e.S, e.A, "var(--amber)", 2);
+  g+=stair(o.S, o.A, "var(--teal)", 2.3);
+  g+=`<circle cx="${OX}" cy="${OY}" r="3.2" fill="var(--ink)"/>`;
+  g+=`<g font-size="12">
+    <rect x="40" y="201" width="16" height="3.5" fill="var(--teal)"/>
+    <text x="62" y="206" fill="var(--ink)"><tspan font-weight="700">${t("cmp_you")} </tspan><tspan fill="var(--teal)" font-weight="700">${o.theta.toFixed(1)}°</tspan><tspan fill="var(--graphite)"> （A${Math.round(o.A)}, S${Math.round(o.S)}）</tspan></text>
+    <rect x="40" y="218" width="16" height="3.5" fill="var(--amber)"/>
+    <text x="62" y="223" fill="var(--ink)"><tspan font-weight="700">${t("cmp_ex")} </tspan><tspan fill="var(--amber)" font-weight="700">${ex.ang}°</tspan><tspan fill="var(--graphite)"> （A${e.A}, S${e.S}${e.approx?' '+t('cmp_approx'):''}）</tspan></text>
+  </g>`;
+  return `<svg viewBox="0 0 360 232" role="img" aria-label="${ex.name}との断面比較">${g}</svg>`;
+}
+function renderExamples(o){
+  const grid=$("exGrid"); grid.innerHTML="";
+  const useKind = profile().key==="exterior" ? "外部階段" : "内部階段";
+  const tagCls={ "内部階段":"tag-in", "外部階段":"tag-out", "スロープ":"tag-slope" };
+  [...EXAMPLES].sort((a,b)=>{
+    const am=(a.kind===useKind?0:1), bm=(b.kind===useKind?0:1);
+    if(am!==bm) return am-bm;
+    return Math.abs(a.ang-o.theta)-Math.abs(b.ang-o.theta);
+  }).forEach(ex=>{
+    const delta=ex.ang-o.theta, sameUse=ex.kind===useKind, near=Math.abs(delta)<=3 && sameUse;
+    const el=document.createElement("div");
+    el.className="ex"+(near?" near":"");
+    el.innerHTML=`
+      <div class="name">${ex.name}<small>${ex.en}</small></div>
+      <div class="kind"><span class="tag ${tagCls[ex.kind]||''}">${ex.kind==="内部階段"?t("btn_interior"):t("btn_exterior")}</span>${sameUse?t('ex_use_match'):''}　<span>${t("ex_vs")} ${delta>0?'+':''}${delta.toFixed(1)}°</span></div>
+      <div class="cmp">${cmpSVG(ex,o)}</div>`;
+    grid.appendChild(el);
+  });
+}
+
+function renderAll(){
+  options = buildOptions();
+  const sel = selected();
+  renderTable();
+  if(sel){ renderStair(sel); renderGauge(sel); renderReadout(sel); renderExamples(sel); }
+  else {
+    $("stairSvg").innerHTML="";
+    const gd=$("gaugeDynamic"); if(gd) gd.innerHTML="";
+    $("readout").innerHTML=""; $("verdictWrap").innerHTML="";
+    $("exGrid").innerHTML="";
+  }
+}
+
+function refreshModeNote(){
+  var el=$("modeNote"); if(!el) return;
+  var m = $("m-fit").getAttribute("aria-pressed")==="true" ? "fit" : ($("m-verify").getAttribute("aria-pressed")==="true" ? "verify" : "ideal");
+  el.innerHTML = t("note_"+m);
+}
+function setMode(m){
+  mode=m;
+  $("m-ideal").setAttribute("aria-pressed", m==="ideal");
+  $("m-fit").setAttribute("aria-pressed", m==="fit");
+  $("m-verify").setAttribute("aria-pressed", m==="verify");
+  $("riseField").style.display  = m==="verify" ? "none" : "";
+  $("runField").style.display   = m==="fit"    ? ""     : "none";
+  $("riserField").style.display = m==="verify" ? ""     : "none";
+  $("treadField").style.display = m==="verify" ? ""     : "none";
+  $("optionsSection").style.display = m==="verify" ? "none" : "";
+  refreshModeNote();
+  selectedN=null;
+  renderAll();
+}
+
+function setUse(u){
+  useMode=u;
+  $("u-in").setAttribute("aria-pressed", u==="interior");
+  $("u-out").setAttribute("aria-pressed", u==="exterior");
+  selectedN=null;
+  renderAll();
+}
+
+$("u-in").addEventListener("click", ()=>setUse("interior"));
+$("u-out").addEventListener("click", ()=>setUse("exterior"));
+$("m-ideal").addEventListener("click", ()=>setMode("ideal"));
+$("m-fit").addEventListener("click", ()=>setMode("fit"));
+$("m-verify").addEventListener("click", ()=>setMode("verify"));
+function numVal(id){ return parseInt(($(id).value||'').replace(/[^0-9]/g,''),10)||0; }
+function attachNum(id){
+  $(id).addEventListener("input", ()=>{
+    const d=$(id).value.replace(/[^0-9]/g,'');
+    $(id).value = d ? Number(d).toLocaleString('en-US') : '';
+    selectedN=null; renderAll();
+  });
+}
+attachNum("rise"); attachNum("run"); attachNum("riserIn"); attachNum("treadIn");
+
+setMode("ideal");
+applyLang();
+</script>
+</body>
+</html>
